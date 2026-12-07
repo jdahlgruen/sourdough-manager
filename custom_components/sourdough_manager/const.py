@@ -125,3 +125,6 @@ OBSOLETE_ENTITY_KEYS = (
     "flour_added_g",
     "flour_type",
 )
+
+ARCHIVE_STORAGE_KEY = f"{DOMAIN}.archive"
+ARCHIVE_STORAGE_VERSION = 1

@@ -7,6 +7,7 @@ from homeassistant.core import HomeAssistant, ServiceCall
 from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers import entity_registry as er
 
+from .archive import ArchiveStore
 from .const import DOMAIN, OBSOLETE_ENTITY_KEYS, PLATFORMS
 from .coordinator import SourdoughCoordinator
 
@@ -27,6 +28,7 @@ SET_NEXT_DUE_SCHEMA = vol.Schema(
 
 async def async_setup(hass: HomeAssistant, config: dict) -> bool:
     """Register the retrospective feed action."""
+    hass.data.setdefault(DOMAIN, {})["archive"] = ArchiveStore(hass)
 
     async def record_feed(call: ServiceCall) -> None:
         entry = hass.config_entries.async_get_entry(call.data["config_entry_id"])
