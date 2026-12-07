@@ -7,6 +7,8 @@ on:
 jobs:
   repository_policy:
     runs-on: ubuntu-latest
+    env:
+      SOURDOUGH_POLICY_REPOSITORY: jdahlgruen/sourdough-manager
     steps:
       - uses: actions/checkout@v4
       - run: python scripts/check_repository_policy.py
@@ -17,12 +19,16 @@ jobs:
 
   hassfest:
     runs-on: ubuntu-latest
+    env:
+      SOURDOUGH_POLICY_REPOSITORY: jdahlgruen/sourdough-manager
     steps:
       - uses: actions/checkout@v4
       - uses: home-assistant/actions/hassfest@master
 
   hacs:
     runs-on: ubuntu-latest
+    env:
+      SOURDOUGH_POLICY_REPOSITORY: jdahlgruen/sourdough-manager
     steps:
       - uses: actions/checkout@v4
       - uses: hacs/action@main
@@ -31,6 +37,8 @@ jobs:
 
   tests:
     runs-on: ubuntu-latest
+    env:
+      SOURDOUGH_POLICY_REPOSITORY: jdahlgruen/sourdough-manager
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5

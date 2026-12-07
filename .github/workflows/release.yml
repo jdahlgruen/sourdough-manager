@@ -11,14 +11,16 @@ permissions:
 jobs:
   validate:
     runs-on: ubuntu-latest
+    env:
+      SOURDOUGH_POLICY_REPOSITORY: jdahlgruen/sourdough-manager
     steps:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
-      - name: Verify tag commit belongs to main
+      - name: Verify tag commit belongs to jd/main
         run: |
-          git fetch origin main
-          git merge-base --is-ancestor "$GITHUB_SHA" origin/main
+          git fetch origin jd/main
+          git merge-base --is-ancestor "$GITHUB_SHA" origin/jd/main
       - name: Verify tag matches manifest
         run: |
           VERSION=$(python -c 'import json; print(json.load(open("custom_components/sourdough_manager/manifest.json"))["version"])')
@@ -54,6 +56,8 @@ jobs:
   release:
     needs: validate
     runs-on: ubuntu-latest
+    env:
+      SOURDOUGH_POLICY_REPOSITORY: jdahlgruen/sourdough-manager
     steps:
       - uses: actions/checkout@v4
       - uses: softprops/action-gh-release@v2

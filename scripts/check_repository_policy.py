@@ -7,7 +7,9 @@ import os
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-EXPECTED_REPOSITORY = "Trusties13/sourdough-manager"
+# Manifest URLs keep pointing at upstream; forks override only the repository identity check.
+UPSTREAM_REPOSITORY = "Trusties13/sourdough-manager"
+EXPECTED_REPOSITORY = os.environ.get("SOURDOUGH_POLICY_REPOSITORY", UPSTREAM_REPOSITORY)
 EXPECTED_DOMAIN = "sourdough_manager"
 EXPECTED_NAME = "Sourdough Manager"
 REQUIRED_MANIFEST_KEYS = {
@@ -64,12 +66,12 @@ def main() -> None:
         failures.append(f"Integration name must remain {EXPECTED_NAME}")
     if manifest.get("codeowners") != ["@Trusties13"]:
         failures.append("Integration ownership must remain assigned to @Trusties13")
-    if manifest.get("documentation") != f"https://github.com/{EXPECTED_REPOSITORY}":
+    if manifest.get("documentation") != f"https://github.com/{UPSTREAM_REPOSITORY}":
         failures.append(
             "Integration documentation URL no longer matches the repository"
         )
     if manifest.get("issue_tracker") != (
-        f"https://github.com/{EXPECTED_REPOSITORY}/issues"
+        f"https://github.com/{UPSTREAM_REPOSITORY}/issues"
     ):
         failures.append("Integration issue tracker no longer matches the repository")
 
