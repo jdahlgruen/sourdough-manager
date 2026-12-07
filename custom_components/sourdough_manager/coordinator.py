@@ -988,10 +988,10 @@ class SourdoughCoordinator(FeedArchiveMixin, DataUpdateCoordinator[dict[str, Any
             **self.next_after_feed(fields),
         }
         await self.store.save(data)
-        await self.async_archive_feed(history[-1])
         self._was_due = False
         self._was_due_soon = False
         self.async_set_updated_data(data)
+        await self.async_archive_feed(history[-1])
         self._fire(EVENT_FEED_RECORDED)
         await self._async_clear_overdue_notification()
         if bool(self.option(CONF_CONFIRM_FEED, False)):

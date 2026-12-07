@@ -6,6 +6,7 @@ own; only ``async_load_texts`` touches Home Assistant.
 """
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass
 from datetime import datetime, time
 from typing import Any
@@ -61,9 +62,23 @@ class Texts:
         return " ".join(parts) or self.get("duration_disabled")
 
     def _strftime(self, value: datetime | time, pattern_key: str, period_prefix: str) -> str:
-        period = self.get(f"{period_prefix}_am" if value.hour < 12 else f"{period_prefix}_pm")
-        pattern = self.get(pattern_key).replace("%p", period.replace("%", "%%"))
-        return value.strftime(pattern)
+        """strftime with %p (and for dates %a/%b) taken from the texts, not the locale."""
+
+        def localize(match: re.Match[str]) -> str:
+            code = match.group(1)
+            if code == "p":
+                text = self.get(
+                    f"{period_prefix}_am" if value.hour < 12 else f"{period_prefix}_pm"
+                )
+            elif code == "a" and isinstance(value, datetime):
+                text = self.get(f"weekday_short_{value.weekday()}")
+            elif code == "b" and isinstance(value, datetime):
+                text = self.get(f"month_short_{value.month}")
+            else:
+                return match.group(0)
+            return text.replace("%", "%%")
+
+        return value.strftime(re.sub(r"%(.)", localize, self.get(pattern_key)))
 
     def time_of_day(self, local: datetime) -> str:
         """Format a local time of day as used in notifications and the calendar."""
@@ -90,6 +105,15 @@ class Texts:
     def location(self, value: str) -> str:
         """Return the display name of a storage location, or the raw value."""
         return self.strings.get(f"location_{value}", value)
+
+    def feed_option_label(self, local: datetime, location: str | None) -> str:
+        """Label of one feed in the feed-to-edit select."""
+        place = "refrigerator" if location == "refrigerator" else "bench"
+        return self.get(
+            "feed_option_label",
+            when=self._strftime(local, "feed_option_format", "time"),
+            location=self.get(f"feed_option_location_{place}"),
+        )
 
     def channel(self, value: str) -> str:
         """Return the display name of a reminder channel."""

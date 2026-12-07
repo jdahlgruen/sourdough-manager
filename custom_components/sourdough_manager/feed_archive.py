@@ -5,6 +5,7 @@ inherits FeedArchiveMixin and calls it from its feed mutations.
 """
 from __future__ import annotations
 
+import logging
 from datetime import datetime
 from typing import Any, Literal
 
@@ -27,6 +28,9 @@ from .const import DOMAIN
 
 FeedField = Literal["flour", "ratio", "note"]
 NEXT_KEYS: dict[str, str] = {field: f"next_{field}" for field in FEED_FIELDS}
+
+_LOGGER = logging.getLogger(__name__)
+
 
 def _clean(value: str) -> str | None:
     return value.strip() or None
@@ -99,6 +103,7 @@ class FeedArchiveMixin:
             try:
                 return update_record(records, feed_id, **changes)
             except ValueError:
+                _LOGGER.debug("Feed %s not in archive; change skipped", feed_id)
                 return records
 
         await self.archive.async_update(apply)

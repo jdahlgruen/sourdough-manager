@@ -98,10 +98,9 @@ class FeedToEditSelect(StarterEntity, SelectEntity):
             if fed_at is None or not item.get("id"):
                 continue
             local = dt_util.as_local(fed_at)
-            location = (
-                "Fridge" if item.get("location") == "refrigerator" else "Bench"
+            label = self.coordinator.texts.feed_option_label(
+                local, item.get("location")
             )
-            label = f"{local:%a, %d %b %Y at %I:%M %p} — {location}"
             if label in options:
                 label = f"{label} · {str(item['id'])[:6]}"
             options[label] = item["id"]

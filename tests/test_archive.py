@@ -104,6 +104,30 @@ def test_sorted_newest_first():
     assert [x["id"] for x in sorted_newest_first([old, new])] == ["n", "o"]
 
 
+def test_mixed_offsets_sort_by_instant():
+    # 09:00+02:00 is 07:00 UTC, i.e. older than 08:00+00:00 despite sorting later as text.
+    utc = rec("utc", fed_at="2026-01-01T08:00:00+00:00")
+    berlin = rec("berlin", fed_at="2026-01-01T09:00:00+02:00")
+    broken = rec("broken", fed_at="not a date")
+    missing = rec("missing", fed_at=None)
+    ordered = sorted_newest_first([berlin, broken, utc, missing])
+    assert [x["id"] for x in ordered[:2]] == ["utc", "berlin"]
+    assert {x["id"] for x in ordered[2:]} == {"broken", "missing"}
+    assert latest_for([berlin, utc], "e1") == utc
+
+
+def test_fed_at_stored_as_utc():
+    feed = {"id": "f", "fed_at": "2026-01-01T09:00:00+02:00", "location": "bench"}
+    assert archive.archive_record("e1", "Rye", feed)["fed_at"] == "2026-01-01T07:00:00+00:00"
+    [imported] = import_history([], "e1", "Rye", [feed])
+    assert imported["fed_at"] == "2026-01-01T07:00:00+00:00"
+    [changed] = update_record([rec("a")], "a", fed_at="2026-01-02T10:30:00+01:00")
+    assert changed["fed_at"] == "2026-01-02T09:30:00+00:00"
+    assert archive.utc_iso("garbage") == "garbage"
+    assert archive.utc_iso(None) is None
+    assert archive.utc_iso("2026-01-01T09:00:00") == "2026-01-01T09:00:00"
+
+
 def test_latest_for():
     old = rec("o", fed_at="2026-01-01T08:00:00+00:00")
     new = rec("n", fed_at="2026-02-01T08:00:00+00:00")

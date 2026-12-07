@@ -82,6 +82,48 @@ def test_due_at_en_matches_upstream():
         assert T_EN.due_at(moment) == moment.strftime("%-I:%M %p on %A, %-d %B")
 
 
+def _upstream_feed_label(local: datetime, location: str | None) -> str:
+    """Upstream v1.14.0 select.py label, rendered in the C locale."""
+    place = "Fridge" if location == "refrigerator" else "Bench"
+    return f"{local:%a, %d %b %Y at %I:%M %p} — {place}"
+
+
+def test_feed_option_label_en_matches_upstream():
+    assert (
+        T_EN.feed_option_label(datetime(2026, 12, 7, 8, 2), "bench")
+        == "Mon, 07 Dec 2026 at 08:02 AM — Bench"
+    )
+    for moment, location in (
+        (datetime(2026, 1, 5, 0, 0), "refrigerator"),
+        (datetime(2026, 7, 26, 12, 30), "bench"),
+        (datetime(2026, 3, 1, 23, 59), None),
+        (datetime(2026, 9, 9, 9, 9), "refrigerator"),
+        (datetime(2026, 5, 16, 13, 1), "unknown"),
+    ):
+        assert T_EN.feed_option_label(moment, location) == _upstream_feed_label(
+            moment, location
+        )
+
+
+def test_feed_option_label_de():
+    assert (
+        T_DE.feed_option_label(datetime(2026, 12, 5, 8, 2), "bench")
+        == "Sa., 05.12.2026 um 08:02 — Arbeitsplatte"
+    )
+    assert (
+        T_DE.feed_option_label(datetime(2026, 3, 1, 21, 5), "refrigerator")
+        == "So., 01.03.2026 um 21:05 — Kühlschrank"
+    )
+
+
+def test_feed_option_label_distinct_per_feed():
+    first = datetime(2026, 12, 5, 8, 2)
+    second = datetime(2026, 12, 5, 20, 2)
+    assert T_EN.feed_option_label(first, "bench") != T_EN.feed_option_label(
+        second, "bench"
+    )
+
+
 def test_time_matches_upstream_calendar_format():
     moment = datetime(2026, 12, 12, 21, 5)
     assert T_EN.time_of_day(moment) == moment.strftime("%-I:%M %p") == "9:05 PM"

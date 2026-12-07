@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import asyncio
 from collections.abc import Callable
+from datetime import UTC, datetime
 from typing import TYPE_CHECKING, Any
 
 if TYPE_CHECKING:
@@ -10,6 +11,32 @@ if TYPE_CHECKING:
 
 FEED_FIELDS = ("flour", "ratio", "note")
 PREFILLED_FIELDS = ("flour", "ratio")
+
+
+def utc_iso(value: Any) -> Any:
+    """Normalise an aware ISO timestamp to UTC; other values stay unchanged."""
+    if not isinstance(value, str):
+        return value
+    try:
+        parsed = datetime.fromisoformat(value)
+    except ValueError:
+        return value
+    if parsed.tzinfo is None:
+        return value
+    return parsed.astimezone(UTC).isoformat()
+
+
+def _fed_at_key(item: dict) -> tuple[float, str]:
+    """Sort key by fed_at instant; unparsable or missing values sort oldest."""
+    value = item.get("fed_at")
+    raw = value if isinstance(value, str) else ""
+    try:
+        parsed = datetime.fromisoformat(raw)
+    except ValueError:
+        return float("-inf"), raw
+    if parsed.tzinfo is None:
+        parsed = parsed.replace(tzinfo=UTC)
+    return parsed.timestamp(), raw
 
 
 def _blank(value: Any) -> bool:
@@ -42,7 +69,7 @@ def archive_record(entry_id: str, starter: str, feed: dict) -> dict:
         "id": feed.get("id"),
         "entry_id": entry_id,
         "starter": starter,
-        "fed_at": feed.get("fed_at"),
+        "fed_at": utc_iso(feed.get("fed_at")),
         "location": feed.get("location"),
         "flour": feed.get("flour"),
         "ratio": feed.get("ratio"),
@@ -61,6 +88,8 @@ def update_record(records: list[dict], feed_id: str, **changes: Any) -> list[dic
     """Change fields of one record; unknown id raises ValueError."""
     if not any(item.get("id") == feed_id for item in records):
         raise ValueError(f"Unknown feed id: {feed_id}")
+    if "fed_at" in changes:
+        changes["fed_at"] = utc_iso(changes["fed_at"])
     return [
         {**item, **changes} if item.get("id") == feed_id else item
         for item in records
@@ -83,7 +112,7 @@ def import_history(
             "id": feed.get("id"),
             "entry_id": entry_id,
             "starter": starter,
-            "fed_at": feed.get("fed_at"),
+            "fed_at": utc_iso(feed.get("fed_at")),
             "location": feed.get("location"),
             "flour": None,
             "ratio": None,
@@ -96,7 +125,7 @@ def import_history(
 
 def sorted_newest_first(records: list[dict]) -> list[dict]:
     """Return records sorted by fed_at, newest first."""
-    return sorted(records, key=lambda item: item.get("fed_at") or "", reverse=True)
+    return sorted(records, key=_fed_at_key, reverse=True)
 
 
 def latest_for(records: list[dict], entry_id: str) -> dict | None:
