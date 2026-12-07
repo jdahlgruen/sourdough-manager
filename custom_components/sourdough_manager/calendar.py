@@ -32,8 +32,10 @@ class FeedingCalendar(StarterEntity, CalendarEntity):
         return CalendarEvent(
             start=due,
             end=due + timedelta(minutes=30),
-            summary=f"Feed {self.coordinator.entry.title}",
-            description="Scheduled by Sourdough Manager",
+            summary=self.coordinator.texts.get(
+                "calendar_summary", starter=self.coordinator.entry.title
+            ),
+            description=self.coordinator.texts.get("calendar_description"),
         )
 
     async def async_get_events(self, hass, start_date, end_date):
@@ -44,14 +46,24 @@ class FeedingCalendar(StarterEntity, CalendarEntity):
             if fed_at is None or not start_date <= fed_at < end_date:
                 continue
             timing = item.get("minutes_after_due")
-            description = f"Storage: {item.get('location', 'unknown')}"
+            location = self.coordinator.texts.location(
+                item.get("location", "unknown")
+            )
             if isinstance(timing, int) and timing > 0:
-                description += f"; fed {timing} minutes after due time"
+                description = self.coordinator.texts.get(
+                    "calendar_storage_late", location=location, minutes=timing
+                )
+            else:
+                description = self.coordinator.texts.get(
+                    "calendar_storage", location=location
+                )
             events.append(
                 CalendarEvent(
                     start=fed_at,
                     end=fed_at + timedelta(minutes=15),
-                    summary=f"{self.coordinator.entry.title} fed",
+                    summary=self.coordinator.texts.get(
+                        "calendar_fed_summary", starter=self.coordinator.entry.title
+                    ),
                     description=description,
                 )
             )
@@ -61,9 +73,14 @@ class FeedingCalendar(StarterEntity, CalendarEntity):
                 CalendarEvent(
                     start=due,
                     end=due + timedelta(minutes=30),
-                    summary=f"Feed {self.coordinator.entry.title}",
-                    description=(
-                        f"Due {dt_util.as_local(due).strftime('%-I:%M %p')}"
+                    summary=self.coordinator.texts.get(
+                        "calendar_summary", starter=self.coordinator.entry.title
+                    ),
+                    description=self.coordinator.texts.get(
+                        "calendar_due",
+                        time=self.coordinator.texts.time_of_day(
+                            dt_util.as_local(due)
+                        ),
                     ),
                 )
             )

@@ -14,6 +14,7 @@ from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator
 from homeassistant.util import dt as dt_util
+from homeassistant.util import language as language_util
 
 from .const import (
     CONF_AUDIO_ENABLED,
@@ -83,12 +84,10 @@ from .models import (
     audio_reminder_due,
     delete_feed_record,
     due_today_or_overdue,
-    human_duration,
     light_restore_data,
     minutes_after_due,
     newest_feed,
     next_feed_due,
-    overdue_notification_copy,
     parse_clock,
     parse_datetime,
     quiet_hours_active,
@@ -96,6 +95,7 @@ from .models import (
     update_feed_record,
 )
 from .storage import StarterStore
+from .texts import Texts, async_load_texts
 
 _LOGGER = logging.getLogger(__name__)
 COLOR_MODES = {"hs", "xy", "rgb", "rgbw", "rgbww"}
@@ -123,6 +123,7 @@ class SourdoughCoordinator(DataUpdateCoordinator[dict[str, Any]]):
 
     async def async_load(self) -> None:
         """Load persisted data and initialise threshold state."""
+        self.texts: Texts = await async_load_texts(self.hass)
         data = await self.store.load(
             self.entry.data.get(CONF_LOCATION, LOCATION_BENCH),
             self.entry.data.get(CONF_LAST_FED),
@@ -430,11 +431,12 @@ class SourdoughCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         self.async_set_updated_data(data)
         await self._async_notify(
             targets,
-            (
-                f"{self.entry.title} is due to be fed at "
-                f"{dt_util.as_local(due).strftime('%-I:%M %p on %A, %-d %B')}."
+            self.texts.get(
+                "due_soon_message",
+                starter=self.entry.title,
+                due=self.texts.due_at(dt_util.as_local(due)),
             ),
-            title=f"{self.entry.title} feeding due soon",
+            title=self.texts.get("due_soon_title", starter=self.entry.title),
             notification_kind="due_soon",
         )
         return True
@@ -462,7 +464,7 @@ class SourdoughCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         await self.store.save(data)
         self.async_set_updated_data(data)
         hours_overdue = max(0.0, (now - due).total_seconds() / 3600)
-        title, message = overdue_notification_copy(
+        title, message = self.texts.overdue_copy(
             self.entry.title, hours_overdue
         )
         await self._async_notify(
@@ -505,13 +507,14 @@ class SourdoughCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             return False
         if now < due:
             remaining = (due - now).total_seconds() / 3600
-            message = (
-                f"{self.entry.title} will be due for feeding in "
-                f"{human_duration(remaining)}."
+            message = self.texts.get(
+                "audio_lead_message",
+                starter=self.entry.title,
+                remaining=self.texts.duration(remaining),
             )
         else:
             hours_overdue = max(0.0, (now - due).total_seconds() / 3600)
-            _, message = overdue_notification_copy(
+            _, message = self.texts.overdue_copy(
                 self.entry.title, hours_overdue
             )
         spoken = False
@@ -581,13 +584,13 @@ class SourdoughCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             targets = [targets]
         if not targets:
             raise HomeAssistantError(
-                "No notification targets are configured for this starter"
+                translation_domain=DOMAIN, translation_key="no_notification_targets"
             )
-        title, message = overdue_notification_copy(self.entry.title, 1)
+        title, message = self.texts.overdue_copy(self.entry.title, 1)
         await self._async_notify(
             targets,
-            f"Test reminder. {message}",
-            title=f"TEST — {title}",
+            self.texts.get("test_message", message=message),
+            title=self.texts.get("test_title", title=title),
             notification_kind="test",
             actionable=False,
             record_reminder=False,
@@ -602,9 +605,9 @@ class SourdoughCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             targets = [targets]
         if not tts_entity or not targets:
             raise HomeAssistantError(
-                "A text-to-speech provider and audio target are required"
+                translation_domain=DOMAIN, translation_key="audio_requirements_missing"
             )
-        _, overdue_message = overdue_notification_copy(self.entry.title, 1)
+        _, overdue_message = self.texts.overdue_copy(self.entry.title, 1)
         spoken = False
         for media_player in targets:
             state = self.hass.states.get(media_player)
@@ -614,14 +617,14 @@ class SourdoughCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                 self._async_speak_at_configured_volume(
                     tts_entity,
                     media_player,
-                    f"Test reminder. {overdue_message}",
+                    self.texts.get("test_message", message=overdue_message),
                 ),
                 f"{DOMAIN}_test_audio_reminder_{media_player}",
             )
             spoken = True
         if not spoken:
             raise HomeAssistantError(
-                "None of the configured audio targets are available"
+                translation_domain=DOMAIN, translation_key="no_audio_targets_available"
             )
         await self._async_send_light_reminder(ignore_pause=True)
 
@@ -650,14 +653,17 @@ class SourdoughCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                 target={"entity_id": media_player},
                 blocking=True,
             )
+            speak_data: dict[str, Any] = {
+                "media_player_entity_id": media_player,
+                "message": message,
+                "cache": True,
+            }
+            if language := self._tts_language(tts_entity):
+                speak_data["language"] = language
             await self.hass.services.async_call(
                 "tts",
                 "speak",
-                {
-                    "media_player_entity_id": media_player,
-                    "message": message,
-                    "cache": True,
-                },
+                speak_data,
                 target={"entity_id": tts_entity},
                 blocking=False,
             )
@@ -680,6 +686,21 @@ class SourdoughCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                     target={"entity_id": media_player},
                     blocking=True,
                 )
+
+    def _tts_language(self, tts_entity: str) -> str | None:
+        """Return the configured language if the TTS entity needs and supports it."""
+        component = self.hass.data.get("tts")
+        get_entity = getattr(component, "get_entity", None)
+        entity = get_entity(tts_entity) if get_entity else None
+        if entity is None:
+            return None
+        language = self.hass.config.language
+        if language_util.matches(language, [entity.default_language]):
+            return None
+        matches = language_util.matches(
+            language, entity.supported_languages or [], self.hass.config.country
+        )
+        return matches[0] if matches else None
 
     async def _async_flash_light(
         self,
@@ -824,11 +845,12 @@ class SourdoughCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         actions = []
         if actionable:
             actions = [
-                {"action": self.feed_action, "title": "Fed now"},
+                {"action": self.feed_action, "title": self.texts.get("action_fed_now")},
                 {
                     "action": self.snooze_action,
-                    "title": (
-                        f"Snooze {human_duration(float(self.data['snooze_hours']))}"
+                    "title": self.texts.get(
+                        "action_snooze",
+                        duration=self.texts.duration(float(self.data["snooze_hours"])),
                     ),
                 },
             ]
@@ -970,8 +992,8 @@ class SourdoughCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             if targets:
                 await self._async_notify(
                     targets,
-                    f"{self.entry.title} was recorded as fed.",
-                    title=f"{self.entry.title} feed recorded",
+                    self.texts.get("confirm_message", starter=self.entry.title),
+                    title=self.texts.get("confirm_title", starter=self.entry.title),
                     notification_kind="confirmation",
                     actionable=False,
                     record_reminder=False,
@@ -1001,7 +1023,7 @@ class SourdoughCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             None,
         )
         if selected is None:
-            raise HomeAssistantError("The selected feed no longer exists")
+            raise HomeAssistantError(translation_domain=DOMAIN, translation_key="feed_not_found")
         data = {
             **self.data,
             "selected_feed_id": selected_id,
@@ -1013,7 +1035,9 @@ class SourdoughCoordinator(DataUpdateCoordinator[dict[str, Any]]):
     async def set_feed_edit_at(self, fed_at: datetime) -> None:
         """Stage a corrected timestamp for the selected feed."""
         if self.selected_feed() is None:
-            raise HomeAssistantError("Select a feed before editing it")
+            raise HomeAssistantError(
+                translation_domain=DOMAIN, translation_key="select_feed_before_edit"
+            )
         if fed_at.tzinfo is None:
             fed_at = fed_at.replace(tzinfo=dt_util.get_default_time_zone())
         data = {**self.data, "feed_edit_at": dt_util.as_utc(fed_at).isoformat()}
@@ -1025,13 +1049,17 @@ class SourdoughCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         selected_id = self.data.get("selected_feed_id")
         fed_at = parse_datetime(self.data.get("feed_edit_at"))
         if not selected_id or fed_at is None:
-            raise HomeAssistantError("Select a feed and corrected time first")
+            raise HomeAssistantError(
+                translation_domain=DOMAIN, translation_key="select_feed_and_time"
+            )
         try:
             history = update_feed_record(
                 list(self.data.get("feed_history", [])), selected_id, fed_at
             )
         except ValueError as err:
-            raise HomeAssistantError(str(err)) from err
+            raise HomeAssistantError(
+                translation_domain=DOMAIN, translation_key="feed_not_found"
+            ) from err
         latest = newest_feed(history)
         data = {
             **self.data,
@@ -1054,13 +1082,17 @@ class SourdoughCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         """Delete one selected feed and select the newest remaining record."""
         selected_id = self.data.get("selected_feed_id")
         if not selected_id:
-            raise HomeAssistantError("Select a feed before deleting it")
+            raise HomeAssistantError(
+                translation_domain=DOMAIN, translation_key="select_feed_before_delete"
+            )
         try:
             history = delete_feed_record(
                 list(self.data.get("feed_history", [])), selected_id
             )
         except ValueError as err:
-            raise HomeAssistantError(str(err)) from err
+            raise HomeAssistantError(
+                translation_domain=DOMAIN, translation_key="feed_not_found"
+            ) from err
         latest = newest_feed(history)
         data = {
             **self.data,
@@ -1091,11 +1123,13 @@ class SourdoughCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         """Move the current due time by the selected one-off delay."""
         if not self.delay_available():
             raise HomeAssistantError(
-                "The next feeding can only be delayed on its due date or while overdue"
+                translation_domain=DOMAIN, translation_key="delay_not_available"
             )
         current_due = self.next_due()
         if current_due is None:
-            raise HomeAssistantError("Record a feed before delaying its due time")
+            raise HomeAssistantError(
+                translation_domain=DOMAIN, translation_key="record_feed_before_delay"
+            )
         option = self.data.get("delay_option", "1")
         if option == "tomorrow_morning":
             local_now = dt_util.now()

@@ -52,7 +52,7 @@ from .const import (
     LOCATION_FRIDGE,
 )
 from .entity import StarterEntity
-from .models import human_clock_range, human_duration, overdue_hours, parse_datetime
+from .models import overdue_hours, parse_datetime
 
 
 async def async_setup_entry(hass, entry, async_add_entities):
@@ -163,7 +163,7 @@ class PreferredFeedTimeSensor(StarterEntity, SensorEntity):
         if not bool(
             self.coordinator.option(CONF_PREFERRED_TIME_ENABLED, False)
         ):
-            return "Disabled"
+            return self.coordinator.texts.get("disabled")
         option_key = (
             CONF_FRIDGE_PREFERRED_TIME
             if self.coordinator.data["location"] == LOCATION_FRIDGE
@@ -173,7 +173,7 @@ class PreferredFeedTimeSensor(StarterEntity, SensorEntity):
             option_key,
             self.coordinator.option(CONF_PREFERRED_TIME, DEFAULT_PREFERRED_TIME),
         )
-        return human_clock_range(value, value).split(" to ", 1)[0]
+        return self.coordinator.texts.clock(value)
 
     @property
     def extra_state_attributes(self):
@@ -280,7 +280,11 @@ class ReminderChannelsSensor(StarterEntity, SensorEntity):
             for channel in ("push", "audio", "light")
             if self.coordinator.channel_enabled(channel)
         ]
-        return ", ".join(enabled) if enabled else "None"
+        return (
+            ", ".join(self.coordinator.texts.channel(channel) for channel in enabled)
+            if enabled
+            else self.coordinator.texts.get("none")
+        )
 
     @property
     def extra_state_attributes(self):
@@ -341,9 +345,9 @@ class AudioOccupancyPolicySensor(StarterEntity, SensorEntity):
     @property
     def native_value(self):
         return (
-            "Only while occupied"
+            self.coordinator.texts.get("only_while_occupied")
             if bool(self.coordinator.option(CONF_OCCUPANCY_AUDIO_ONLY, False))
-            else "Always"
+            else self.coordinator.texts.get("always")
         )
 
     @property
@@ -369,7 +373,9 @@ class DurationSettingSensor(StarterEntity, SensorEntity):
 
     @property
     def native_value(self):
-        return human_duration(float(self.coordinator.option(self._option_key, self._default)))
+        return self.coordinator.texts.duration(
+            float(self.coordinator.option(self._option_key, self._default))
+        )
 
     @property
     def extra_state_attributes(self):
@@ -393,7 +399,7 @@ class NotificationTargetsSensor(StarterEntity, SensorEntity):
         if isinstance(targets, str):
             targets = [targets]
         if not targets:
-            return "Not configured"
+            return self.coordinator.texts.get("not_configured")
         names = [
             self.hass.states.get(entity_id).name
             if self.hass.states.get(entity_id)
@@ -422,7 +428,7 @@ class OverdueIntervalSensor(DurationSettingSensor):
                 CONF_OVERDUE_INTERVAL, DEFAULT_OVERDUE_INTERVAL
             )
         )
-        return human_duration(minutes / 60)
+        return self.coordinator.texts.duration(minutes / 60)
 
     @property
     def extra_state_attributes(self):
@@ -447,8 +453,8 @@ class QuietHoursSensor(StarterEntity, SensorEntity):
     @property
     def native_value(self):
         if not bool(self.coordinator.option(CONF_QUIET_HOURS_ENABLED, False)):
-            return "Disabled"
-        return human_clock_range(
+            return self.coordinator.texts.get("disabled")
+        return self.coordinator.texts.clock_range(
             self.coordinator.option(CONF_QUIET_START, DEFAULT_QUIET_START),
             self.coordinator.option(CONF_QUIET_END, DEFAULT_QUIET_END),
         )
@@ -466,9 +472,9 @@ class FeedConfirmationSensor(StarterEntity, SensorEntity):
     @property
     def native_value(self):
         return (
-            "Enabled"
+            self.coordinator.texts.get("enabled")
             if bool(self.coordinator.option(CONF_CONFIRM_FEED, False))
-            else "Disabled"
+            else self.coordinator.texts.get("disabled")
         )
 
 
@@ -499,9 +505,9 @@ class AudioStatusSensor(StarterEntity, SensorEntity):
     @property
     def native_value(self):
         return (
-            "Enabled"
+            self.coordinator.texts.get("enabled")
             if self.coordinator.channel_enabled("audio")
-            else "Disabled"
+            else self.coordinator.texts.get("disabled")
         )
 
 
@@ -518,7 +524,7 @@ class AudioTtsSensor(StarterEntity, SensorEntity):
     def native_value(self):
         entity_id = self.coordinator.option(CONF_AUDIO_TTS_ENTITY, None)
         if not entity_id:
-            return "Not configured"
+            return self.coordinator.texts.get("not_configured")
         state = self.hass.states.get(entity_id)
         return state.name if state else entity_id
 
@@ -538,7 +544,7 @@ class AudioTargetsSensor(StarterEntity, SensorEntity):
         if isinstance(targets, str):
             targets = [targets]
         if not targets:
-            return "Not configured"
+            return self.coordinator.texts.get("not_configured")
         names = [
             self.hass.states.get(entity_id).name
             if self.hass.states.get(entity_id)
@@ -560,7 +566,7 @@ class AudioIntervalSensor(OverdueIntervalSensor):
         minutes = float(
             self.coordinator.option(CONF_AUDIO_INTERVAL, DEFAULT_AUDIO_INTERVAL)
         )
-        return human_duration(minutes / 60)
+        return self.coordinator.texts.duration(minutes / 60)
 
     @property
     def extra_state_attributes(self):
@@ -624,7 +630,7 @@ class LightTargetsSensor(StarterEntity, SensorEntity):
         if isinstance(targets, str):
             targets = [targets]
         if not targets:
-            return "Not configured"
+            return self.coordinator.texts.get("not_configured")
         names = [
             self.hass.states.get(entity_id).name
             if self.hass.states.get(entity_id)
@@ -694,4 +700,6 @@ class LightTimingSensor(StarterEntity, SensorEntity):
                 CONF_LIGHT_GAP_SECONDS, DEFAULT_LIGHT_GAP_SECONDS
             )
         )
-        return f"{count} × {pulse:g}s, {gap:g}s gap"
+        return self.coordinator.texts.get(
+            "light_timing", count=count, pulse=f"{pulse:g}", gap=f"{gap:g}"
+        )

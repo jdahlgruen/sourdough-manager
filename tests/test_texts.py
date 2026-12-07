@@ -96,6 +96,11 @@ def test_clock_and_range_match_upstream():
     assert T_DE.clock_range("22:00:00", "07:00:00") == "22:00 bis 07:00"
 
 
+def test_clock_matches_upstream_preferred_time_sensor():
+    for value in ("09:00:00", "21:30:00", time(0, 5), time(12, 0)):
+        assert T_EN.clock(value) == models.human_clock_range(value, value).split(" to ", 1)[0]
+
+
 def test_overdue_stages():
     assert [T_EN.overdue_copy("Rye", h)[0] for h in (1, 5, 20, 30)] == [
         "Rye feeding is due",
