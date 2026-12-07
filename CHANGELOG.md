@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.14.0-jd.1 (Fork)
+
+Fork of 1.14.0 by jdahlgruen. Domain, entities and stored data are unchanged.
+
+- All runtime texts (push and audio reminders, action buttons, calendar, sensor values, durations, feed-edit labels, error messages) come from the translation files. English output is unchanged; adds a German translation.
+- Adds per-feed flour, ratio and note: text entities "Flour", "Ratio", "Note" per starter, prefilled from the last feed; the note is cleared after each feed. "Fed now" and "Feed and refrigerate" use the current values.
+- `record_feed` accepts optional `flour`, `ratio`, `note`; new service `update_feed` corrects a feed by ID (`fed_at`, `flour`, `ratio`, `note`).
+- Adds an unlimited feed archive (`sourdough_manager.archive`) shared by all starters that survives removing a starter; existing feed history is imported once. New sensors: current flour, current ratio, feed archive (all records in the `feeds` attribute, not recorded).
+- The starter nickname (entry title) can be changed in the options; device name follows, entity IDs stay.
+- Notes: after changing the Home Assistant language, reload the integration. Clearing a field with `update_feed` (empty value) works from YAML or developer tools, not from the service form. Entity IDs of the new entities follow the system language at creation time.
+
 ## 1.14.0
 
 - Adds a recent-feed selector with stable record IDs.
