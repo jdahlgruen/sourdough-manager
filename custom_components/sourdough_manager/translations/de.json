@@ -80,6 +80,7 @@
         "title": "Fütterungs-Erinnerungen",
         "description": "Für den Zeitplan reichen die Fütterungsintervalle bei Raumtemperatur und im Kühlschrank. Feste Zeiten, Urlaubsmodus, Push, Ruhezeit, Sprache, Anwesenheit und Licht sind optional. Nicht benötigte Ziele leer und optionale Funktionen aus lassen.",
         "data": {
+          "nickname": "Spitzname",
           "bench_interval_hours": "Fütterungsintervall bei Raumtemperatur",
           "fridge_interval_hours": "Fütterungsintervall im Kühlschrank",
           "preferred_time_enabled": "Feste Fütterungszeit verwenden",
@@ -111,6 +112,7 @@
           "light_gap_seconds": "Pause zwischen Lichtblitzen"
         },
         "data_description": {
+          "nickname": "Name in Benachrichtigungen, Kalender und am Gerät. Entitäts-IDs bleiben unverändert.",
           "bench_interval_hours": "Stunden zwischen zwei Fütterungen bei Raumtemperatur.",
           "fridge_interval_hours": "Stunden zwischen zwei Fütterungen im Kühlschrank.",
           "preferred_time_enabled": "Fütterungszeitpunkte auf eine feste Uhrzeit ausrichten.",

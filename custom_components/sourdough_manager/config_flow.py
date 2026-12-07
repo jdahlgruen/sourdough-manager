@@ -30,6 +30,7 @@ from .const import (
     CONF_LIGHT_PULSE_SECONDS,
     CONF_LIGHT_TARGETS,
     CONF_LOCATION,
+    CONF_NICKNAME,
     CONF_NOTIFICATION_TARGETS,
     CONF_OCCUPANCY_AUDIO_ONLY,
     CONF_OCCUPANCY_ENTITY,
@@ -99,6 +100,8 @@ def _schema(defaults: dict, include_identity: bool) -> vol.Schema:
             )
         )
         fields[vol.Optional(CONF_LAST_FED)] = selector.DateTimeSelector()
+    else:
+        fields[vol.Required(CONF_NICKNAME, default=defaults.get(CONF_NICKNAME, ""))] = str
     fields.update(
         {
             vol.Required(
@@ -330,8 +333,18 @@ class SourdoughOptionsFlow(config_entries.OptionsFlow):
 
     async def async_step_init(self, user_input=None):
         if user_input is not None:
+            user_input = dict(user_input)
+            nickname = str(user_input.pop(CONF_NICKNAME, "")).strip()
+            if nickname and nickname != self.config_entry.title:
+                self.hass.config_entries.async_update_entry(
+                    self.config_entry, title=nickname
+                )
             return self.async_create_entry(data=_serialise_times(user_input))
-        defaults = {**self.config_entry.data, **self.config_entry.options}
+        defaults = {
+            **self.config_entry.data,
+            **self.config_entry.options,
+            CONF_NICKNAME: self.config_entry.title,
+        }
         return self.async_show_form(
             step_id="init", data_schema=_schema(defaults, False)
         )

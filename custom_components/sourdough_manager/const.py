@@ -20,6 +20,7 @@ SCHEMA_VERSION = 8
 STORAGE_KEY_PREFIX = f"{DOMAIN}.starter"
 
 CONF_STARTER_NAME = "starter_name"
+CONF_NICKNAME = "nickname"
 CONF_LOCATION = "location"
 CONF_BENCH_INTERVAL = "bench_interval_hours"
 CONF_FRIDGE_INTERVAL = "fridge_interval_hours"

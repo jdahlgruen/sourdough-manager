@@ -80,6 +80,7 @@
         "title": "Feeding reminders",
         "description": "Core scheduling only needs the bench and fridge feed frequencies. Preferred times, Holiday Mode, push, quiet hours, audio, occupancy and light reminders are optional. Leave target selectors empty and keep optional features disabled when they are not required.",
         "data": {
+          "nickname": "Starter nickname",
           "bench_interval_hours": "Bench feed frequency",
           "fridge_interval_hours": "Fridge feed frequency",
           "preferred_time_enabled": "Use a preferred feeding time",
@@ -111,6 +112,7 @@
           "light_gap_seconds": "Light gap duration"
         },
         "data_description": {
+          "nickname": "Name shown in notifications, the calendar and the device. Entity IDs stay unchanged.",
           "bench_interval_hours": "Hours between feeds while stored on the bench.",
           "fridge_interval_hours": "Hours between feeds while refrigerated.",
           "preferred_time_enabled": "Align interval-based feeding times to a consistent local clock time.",
