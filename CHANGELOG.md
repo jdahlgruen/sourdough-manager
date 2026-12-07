@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased (Fork)
+## 1.14.0-jd.2 (Fork)
 
 - `record_feed` with a `fed_at` without time zone (e.g. from the action form) now means local time, like `update_feed` and `set_next_feed_due`; it was read as UTC.
 - Two simultaneous "Fed now" presses record one feed; a reminder or feed saved while another change is writing is no longer overwritten.
