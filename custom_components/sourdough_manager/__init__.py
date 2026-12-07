@@ -8,13 +8,36 @@ from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers import entity_registry as er
 
 from .archive import ArchiveStore
-from .const import DOMAIN, OBSOLETE_ENTITY_KEYS, PLATFORMS
+from .const import (
+    DOMAIN,
+    MAX_FLOUR_LENGTH,
+    MAX_NOTE_LENGTH,
+    MAX_RATIO_LENGTH,
+    OBSOLETE_ENTITY_KEYS,
+    PLATFORMS,
+)
 from .coordinator import SourdoughCoordinator
+
+FEED_FIELD_SCHEMA = {
+    vol.Optional("flour"): vol.All(cv.string, vol.Length(max=MAX_FLOUR_LENGTH)),
+    vol.Optional("ratio"): vol.All(cv.string, vol.Length(max=MAX_RATIO_LENGTH)),
+    vol.Optional("note"): vol.All(cv.string, vol.Length(max=MAX_NOTE_LENGTH)),
+}
 
 SERVICE_SCHEMA = vol.Schema(
     {
         vol.Required("config_entry_id"): cv.string,
         vol.Optional("fed_at"): cv.datetime,
+        **FEED_FIELD_SCHEMA,
+    }
+)
+
+UPDATE_FEED_SCHEMA = vol.Schema(
+    {
+        vol.Required("config_entry_id"): cv.string,
+        vol.Required("feed_id"): cv.string,
+        vol.Optional("fed_at"): cv.datetime,
+        **FEED_FIELD_SCHEMA,
     }
 )
 
@@ -34,10 +57,31 @@ async def async_setup(hass: HomeAssistant, config: dict) -> bool:
         entry = hass.config_entries.async_get_entry(call.data["config_entry_id"])
         if entry is None or entry.domain != DOMAIN or entry.runtime_data is None:
             raise ValueError("Unknown Sourdough Manager config entry")
-        await entry.runtime_data.record_feed(call.data.get("fed_at"))
+        await entry.runtime_data.record_feed(
+            call.data.get("fed_at"),
+            flour=call.data.get("flour"),
+            ratio=call.data.get("ratio"),
+            note=call.data.get("note"),
+        )
 
     hass.services.async_register(
         DOMAIN, "record_feed", record_feed, schema=SERVICE_SCHEMA
+    )
+
+    async def update_feed(call: ServiceCall) -> None:
+        entry = hass.config_entries.async_get_entry(call.data["config_entry_id"])
+        if entry is None or entry.domain != DOMAIN or entry.runtime_data is None:
+            raise ValueError("Unknown Sourdough Manager config entry")
+        await entry.runtime_data.update_feed(
+            call.data["feed_id"],
+            fed_at=call.data.get("fed_at"),
+            flour=call.data.get("flour"),
+            ratio=call.data.get("ratio"),
+            note=call.data.get("note"),
+        )
+
+    hass.services.async_register(
+        DOMAIN, "update_feed", update_feed, schema=UPDATE_FEED_SCHEMA
     )
 
     async def set_next_feed_due(call: ServiceCall) -> None:

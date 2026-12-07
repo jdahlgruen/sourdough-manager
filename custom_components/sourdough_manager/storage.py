@@ -47,6 +47,10 @@ class StarterStore:
                 "feed_edit_at": None,
                 "last_event_type": None,
                 "last_event_at": None,
+                "next_flour": None,
+                "next_ratio": None,
+                "next_note": None,
+                "archive_imported": False,
             }
         else:
             data = migrate_storage(stored, default_location)

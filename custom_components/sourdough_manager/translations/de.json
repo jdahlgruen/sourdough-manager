@@ -259,6 +259,15 @@
       },
       "audio_occupancy_policy": {
         "name": "Regel Anwesenheit für Ansagen"
+      },
+      "current_flour": {
+        "name": "Aktuelle Mehlsorte"
+      },
+      "current_ratio": {
+        "name": "Aktuelles Verhältnis"
+      },
+      "feed_archive": {
+        "name": "Fütterungsarchiv"
       }
     },
     "binary_sensor": {
@@ -378,6 +387,17 @@
           "deadline_delayed": "Fälligkeit geändert"
         }
       }
+    },
+    "text": {
+      "next_flour": {
+        "name": "Mehlsorte"
+      },
+      "next_ratio": {
+        "name": "Verhältnis"
+      },
+      "next_note": {
+        "name": "Notiz"
+      }
     }
   },
   "issues": {
@@ -485,6 +505,78 @@
     },
     "record_feed_before_delay": {
       "message": "Erfasse eine Fütterung, bevor du ihre Fälligkeit verschiebst"
+    }
+  },
+  "services": {
+    "record_feed": {
+      "name": "Fütterung erfassen",
+      "description": "Eine Fütterung jetzt oder nachträglich erfassen.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Starter",
+          "description": "Die Konfigurationseintrags-ID des Sourdough Managers."
+        },
+        "fed_at": {
+          "name": "Gefüttert am",
+          "description": "Optionaler Fütterungszeitpunkt. Leer lassen für die aktuelle Zeit."
+        },
+        "flour": {
+          "name": "Mehlsorte",
+          "description": "Optionale Mehlsorte. Leer lassen, um den Wert der Entität „Mehlsorte“ zu verwenden."
+        },
+        "ratio": {
+          "name": "Verhältnis",
+          "description": "Optionales Verhältnis, z. B. 1:1:1. Leer lassen, um den Wert der Entität „Verhältnis“ zu verwenden."
+        },
+        "note": {
+          "name": "Notiz",
+          "description": "Optionale Notiz. Leer lassen, um den Wert der Entität „Notiz“ zu verwenden."
+        }
+      }
+    },
+    "set_next_feed_due": {
+      "name": "Nächste Fütterung festlegen",
+      "description": "Einmalig festlegen, wann die nächste Fütterung fällig ist, ohne den Zeitpunkt der letzten Fütterung zu ändern.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Starter",
+          "description": "Die Konfigurationseintrags-ID des Sourdough Managers."
+        },
+        "due_at": {
+          "name": "Fällig am",
+          "description": "Der Zeitpunkt, zu dem die nächste Fütterung fällig wird."
+        }
+      }
+    },
+    "update_feed": {
+      "name": "Fütterung korrigieren",
+      "description": "Zeit, Mehlsorte, Verhältnis oder Notiz einer erfassten Fütterung korrigieren. Nur angegebene Felder ändern sich.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Starter",
+          "description": "Die Konfigurationseintrags-ID des Sourdough Managers."
+        },
+        "feed_id": {
+          "name": "Fütterungs-ID",
+          "description": "Die ID der zu korrigierenden Fütterung (aus dem Fütterungsarchiv)."
+        },
+        "fed_at": {
+          "name": "Gefüttert am",
+          "description": "Optionaler korrigierter Fütterungszeitpunkt."
+        },
+        "flour": {
+          "name": "Mehlsorte",
+          "description": "Optionale korrigierte Mehlsorte. Ein leerer Wert löscht sie."
+        },
+        "ratio": {
+          "name": "Verhältnis",
+          "description": "Optionales korrigiertes Verhältnis. Ein leerer Wert löscht es."
+        },
+        "note": {
+          "name": "Notiz",
+          "description": "Optionale korrigierte Notiz. Ein leerer Wert löscht sie."
+        }
+      }
     }
   }
 }

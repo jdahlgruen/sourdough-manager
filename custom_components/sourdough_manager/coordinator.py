@@ -79,6 +79,7 @@ from .const import (
     LOCATION_FRIDGE,
     MAX_FEED_HISTORY,
 )
+from .feed_archive import FeedArchiveMixin
 from .models import (
     align_deadline_to_preferred_time,
     audio_reminder_due,
@@ -101,7 +102,7 @@ _LOGGER = logging.getLogger(__name__)
 COLOR_MODES = {"hs", "xy", "rgb", "rgbw", "rgbww"}
 
 
-class SourdoughCoordinator(DataUpdateCoordinator[dict[str, Any]]):
+class SourdoughCoordinator(FeedArchiveMixin, DataUpdateCoordinator[dict[str, Any]]):
     """Own scheduling state and mutations for one starter."""
 
     def __init__(self, hass: HomeAssistant, entry: ConfigEntry) -> None:
@@ -129,6 +130,7 @@ class SourdoughCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             self.entry.data.get(CONF_LAST_FED),
         )
         self.async_set_updated_data(data)
+        await self.async_load_archive()
         self._was_due = False
         self._was_due_soon = False
         self._update_configuration_issue()
@@ -938,6 +940,9 @@ class SourdoughCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         fed_at: datetime | None = None,
         *,
         protect_duplicate: bool = False,
+        flour: str | None = None,
+        ratio: str | None = None,
+        note: str | None = None,
     ) -> bool:
         """Record a feed now or retrospectively."""
         now = dt_util.utcnow()
@@ -954,6 +959,7 @@ class SourdoughCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             fed_at = fed_at.replace(tzinfo=UTC)
         due_at = self.next_due()
         elapsed_after_due = minutes_after_due(fed_at, due_at)
+        fields = self.feed_fields(flour, ratio, note)
         history = list(self.data.get("feed_history", []))
         history.append(
             {
@@ -962,6 +968,7 @@ class SourdoughCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                 "location": self.data["location"],
                 "due_at": due_at.isoformat() if due_at else None,
                 "minutes_after_due": elapsed_after_due,
+                **fields,
             }
         )
         data = {
@@ -978,8 +985,10 @@ class SourdoughCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             "last_light_reminder_at": None,
             "silent_until_next_feed": False,
             "disruptive_reminder_count": 0,
+            **self.next_after_feed(fields),
         }
         await self.store.save(data)
+        await self.async_archive_feed(history[-1])
         self._was_due = False
         self._was_due_soon = False
         self.async_set_updated_data(data)
@@ -1074,6 +1083,7 @@ class SourdoughCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             "disruptive_reminder_count": 0,
         }
         await self.store.save(data)
+        await self.async_archive_change(selected_id, fed_at=fed_at.isoformat())
         self._was_due = False
         self._was_due_soon = False
         self.async_set_updated_data(data)
@@ -1109,6 +1119,7 @@ class SourdoughCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             "disruptive_reminder_count": 0,
         }
         await self.store.save(data)
+        await self.async_archive_delete(selected_id)
         self._was_due = False
         self._was_due_soon = False
         self.async_set_updated_data(data)

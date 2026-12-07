@@ -199,7 +199,23 @@ def test_migrates_existing_active_cycle_and_location():
         "feed_edit_at": None,
         "last_event_type": None,
         "last_event_at": None,
+        "next_flour": None,
+        "next_ratio": None,
+        "next_note": None,
+        "archive_imported": False,
     }
+
+
+def test_migration_keeps_next_feed_fields_and_import_flag():
+    stored = {
+        "next_flour": "Roggen 1150",
+        "next_ratio": "1:1:1",
+        "next_note": "warm",
+        "archive_imported": True,
+    }
+    migrated = models.migrate_storage(stored, "bench")
+    assert {key: migrated[key] for key in stored} == stored
+    assert models.migrate_storage(migrated, "bench") == migrated
 
 
 def test_migration_retains_only_twenty_feed_records():

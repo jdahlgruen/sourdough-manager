@@ -259,6 +259,15 @@
       },
       "audio_occupancy_policy": {
         "name": "Audio occupancy policy"
+      },
+      "current_flour": {
+        "name": "Current flour"
+      },
+      "current_ratio": {
+        "name": "Current ratio"
+      },
+      "feed_archive": {
+        "name": "Feed archive"
       }
     },
     "binary_sensor": {
@@ -378,6 +387,17 @@
           "deadline_delayed": "Feed due time changed"
         }
       }
+    },
+    "text": {
+      "next_flour": {
+        "name": "Flour"
+      },
+      "next_ratio": {
+        "name": "Ratio"
+      },
+      "next_note": {
+        "name": "Note"
+      }
     }
   },
   "issues": {
@@ -485,6 +505,78 @@
     },
     "record_feed_before_delay": {
       "message": "Record a feed before delaying its due time"
+    }
+  },
+  "services": {
+    "record_feed": {
+      "name": "Record feed",
+      "description": "Record a feeding now or at an earlier time.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Starter",
+          "description": "The Sourdough Manager configuration entry ID."
+        },
+        "fed_at": {
+          "name": "Fed at",
+          "description": "Optional feeding time. Leave empty to use the current time."
+        },
+        "flour": {
+          "name": "Flour",
+          "description": "Optional flour type. Leave empty to use the Flour text entity."
+        },
+        "ratio": {
+          "name": "Ratio",
+          "description": "Optional ratio, e.g. 1:1:1. Leave empty to use the Ratio text entity."
+        },
+        "note": {
+          "name": "Note",
+          "description": "Optional note. Leave empty to use the Note text entity."
+        }
+      }
+    },
+    "set_next_feed_due": {
+      "name": "Set next feed due",
+      "description": "Set a one-off next feeding due time without changing the last-fed time.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Starter",
+          "description": "The Sourdough Manager configuration entry ID."
+        },
+        "due_at": {
+          "name": "Due at",
+          "description": "The custom time when the next feeding becomes due."
+        }
+      }
+    },
+    "update_feed": {
+      "name": "Update feed",
+      "description": "Correct the time, flour, ratio or note of a recorded feed. Only given fields change.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Starter",
+          "description": "The Sourdough Manager configuration entry ID."
+        },
+        "feed_id": {
+          "name": "Feed ID",
+          "description": "The ID of the feed to correct (from the feed archive)."
+        },
+        "fed_at": {
+          "name": "Fed at",
+          "description": "Optional corrected feeding time."
+        },
+        "flour": {
+          "name": "Flour",
+          "description": "Optional corrected flour type. An empty value clears it."
+        },
+        "ratio": {
+          "name": "Ratio",
+          "description": "Optional corrected ratio. An empty value clears it."
+        },
+        "note": {
+          "name": "Note",
+          "description": "Optional corrected note. An empty value clears it."
+        }
+      }
     }
   }
 }

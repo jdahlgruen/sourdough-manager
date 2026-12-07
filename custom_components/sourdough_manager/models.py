@@ -312,4 +312,8 @@ def migrate_storage(old: dict[str, Any], default_location: str) -> dict[str, Any
         "feed_edit_at": edit_at,
         "last_event_type": old.get("last_event_type"),
         "last_event_at": old.get("last_event_at"),
+        "next_flour": old.get("next_flour"),
+        "next_ratio": old.get("next_ratio"),
+        "next_note": old.get("next_note"),
+        "archive_imported": bool(old.get("archive_imported", False)),
     }

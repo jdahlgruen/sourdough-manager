@@ -11,6 +11,7 @@ PLATFORMS = [
     Platform.EVENT,
     Platform.SELECT,
     Platform.SWITCH,
+    Platform.TEXT,
     Platform.TIME,
 ]
 
@@ -128,3 +129,7 @@ OBSOLETE_ENTITY_KEYS = (
 
 ARCHIVE_STORAGE_KEY = f"{DOMAIN}.archive"
 ARCHIVE_STORAGE_VERSION = 1
+SIGNAL_ARCHIVE_UPDATED = f"{DOMAIN}_archive_updated"
+MAX_FLOUR_LENGTH = 100
+MAX_RATIO_LENGTH = 100
+MAX_NOTE_LENGTH = 255

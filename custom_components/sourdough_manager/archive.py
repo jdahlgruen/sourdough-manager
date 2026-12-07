@@ -8,6 +8,47 @@ from typing import TYPE_CHECKING, Any
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant
 
+FEED_FIELDS = ("flour", "ratio", "note")
+PREFILLED_FIELDS = ("flour", "ratio")
+
+
+def _blank(value: Any) -> bool:
+    return value is None or (isinstance(value, str) and not value.strip())
+
+
+def resolve_feed_fields(given: dict, next_values: dict) -> dict:
+    """Given non-empty values win; missing or empty ones use the next_* values."""
+    resolved = {}
+    for field in FEED_FIELDS:
+        value = given.get(field)
+        if _blank(value):
+            value = next_values.get(field)
+        resolved[field] = None if _blank(value) else value
+    return resolved
+
+
+def prefill_next(next_values: dict, latest: dict | None) -> dict:
+    """Fill empty flour/ratio from the newest feed; note is never prefilled."""
+    result = dict(next_values)
+    for field in PREFILLED_FIELDS:
+        if _blank(result.get(field)) and latest and not _blank(latest.get(field)):
+            result[field] = latest[field]
+    return result
+
+
+def archive_record(entry_id: str, starter: str, feed: dict) -> dict:
+    """Build an archive record from a starter feed-history record."""
+    return {
+        "id": feed.get("id"),
+        "entry_id": entry_id,
+        "starter": starter,
+        "fed_at": feed.get("fed_at"),
+        "location": feed.get("location"),
+        "flour": feed.get("flour"),
+        "ratio": feed.get("ratio"),
+        "note": feed.get("note"),
+    }
+
 
 def add_record(records: list[dict], record: dict) -> list[dict]:
     """Add a record; a record with the same id replaces the old one."""
@@ -73,17 +114,27 @@ class ArchiveStore:
 
         from .const import ARCHIVE_STORAGE_KEY, ARCHIVE_STORAGE_VERSION
 
+        self._hass = hass
         self._store: Store[dict[str, Any]] = Store(
             hass, ARCHIVE_STORAGE_VERSION, ARCHIVE_STORAGE_KEY
         )
         self._lock = asyncio.Lock()
+        # Last loaded or saved records, for synchronous reads by entities.
+        self.records: list[dict] = []
 
     async def async_load(self) -> list[dict]:
         data = await self._store.async_load()
-        return list((data or {}).get("feeds", []))
+        self.records = list((data or {}).get("feeds", []))
+        return list(self.records)
 
     async def async_save(self, records: list[dict]) -> None:
+        from homeassistant.helpers.dispatcher import async_dispatcher_send
+
+        from .const import SIGNAL_ARCHIVE_UPDATED
+
         await self._store.async_save({"feeds": records})
+        self.records = list(records)
+        async_dispatcher_send(self._hass, SIGNAL_ARCHIVE_UPDATED)
 
     async def async_update(
         self, fn: Callable[[list[dict]], list[dict]]

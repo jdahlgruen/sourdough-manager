@@ -15,6 +15,24 @@ record_feed:
       required: false
       selector:
         datetime:
+    flour:
+      name: Flour
+      description: Optional flour type. Leave empty to use the Flour text entity.
+      required: false
+      selector:
+        text:
+    ratio:
+      name: Ratio
+      description: Optional ratio, e.g. 1:1:1. Leave empty to use the Ratio text entity.
+      required: false
+      selector:
+        text:
+    note:
+      name: Note
+      description: Optional note. Leave empty to use the Note text entity.
+      required: false
+      selector:
+        text:
 
 set_next_feed_due:
   name: Set next feed due
@@ -32,3 +50,45 @@ set_next_feed_due:
       required: true
       selector:
         datetime:
+
+update_feed:
+  name: Update feed
+  description: Correct the time, flour, ratio or note of a recorded feed. Only given fields change.
+  fields:
+    config_entry_id:
+      name: Starter
+      description: The Sourdough Manager configuration entry ID.
+      required: true
+      selector:
+        config_entry:
+          integration: sourdough_manager
+    feed_id:
+      name: Feed ID
+      description: The ID of the feed to correct (from the feed archive).
+      required: true
+      selector:
+        text:
+    fed_at:
+      name: Fed at
+      description: Optional corrected feeding time.
+      required: false
+      selector:
+        datetime:
+    flour:
+      name: Flour
+      description: Optional corrected flour type. An empty value clears it.
+      required: false
+      selector:
+        text:
+    ratio:
+      name: Ratio
+      description: Optional corrected ratio. An empty value clears it.
+      required: false
+      selector:
+        text:
+    note:
+      name: Note
+      description: Optional corrected note. An empty value clears it.
+      required: false
+      selector:
+        text:

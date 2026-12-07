@@ -4,6 +4,7 @@ from __future__ import annotations
 from homeassistant.components.sensor import SensorDeviceClass, SensorEntity
 from homeassistant.helpers.entity import EntityCategory
 
+from .archive_sensor import archive_sensors
 from .const import (
     CONF_AUDIO_INTERVAL,
     CONF_AUDIO_LEAD_TIME,
@@ -108,6 +109,7 @@ async def async_setup_entry(hass, entry, async_add_entities):
             DisruptiveReminderCountSensor(entry.runtime_data),
             HolidayModePolicySensor(entry.runtime_data),
             AudioOccupancyPolicySensor(entry.runtime_data),
+            *archive_sensors(entry.runtime_data),
         ]
     )
 
