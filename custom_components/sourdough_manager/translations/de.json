@@ -1,0 +1,490 @@
+{
+  "title": "Sourdough Manager",
+  "config": {
+    "step": {
+      "user": {
+        "title": "Sauerteig-Starter hinzufügen",
+        "description": "Pflicht: Name, Standort sowie Fütterungsintervalle bei Raumtemperatur und im Kühlschrank. „Zuletzt gefüttert“ ist optional und kann später mit „Jetzt gefüttert“ erfasst werden. Alle Erinnerungskanäle und externen Entitäten sind optional; für reine Zeitplanverfolgung Ziele leer und optionale Funktionen aus lassen.",
+        "data": {
+          "name": "Name des Starters",
+          "location": "Standort",
+          "last_fed": "Zuletzt gefüttert (optional)",
+          "bench_interval_hours": "Fütterungsintervall bei Raumtemperatur",
+          "fridge_interval_hours": "Fütterungsintervall im Kühlschrank",
+          "preferred_time_enabled": "Feste Fütterungszeit verwenden",
+          "bench_preferred_feed_time": "Feste Fütterungszeit bei Raumtemperatur",
+          "fridge_preferred_feed_time": "Feste Fütterungszeit im Kühlschrank",
+          "holiday_mode_entity": "Urlaubsmodus-Sensor (optional)",
+          "holiday_mode_policy": "Erinnerungen im Urlaubsmodus",
+          "due_soon_hours": "Vorlaufzeit der Erinnerung",
+          "notification_targets": "Benachrichtigungsziele (optional)",
+          "overdue_interval_minutes": "Wiederholungsintervall nach Fälligkeit",
+          "quiet_hours_enabled": "Ruhezeit aktivieren",
+          "quiet_start": "Beginn der Ruhezeit",
+          "quiet_end": "Ende der Ruhezeit",
+          "confirm_feed": "Erfasste Fütterungen bestätigen",
+          "audio_enabled": "Sprach-Erinnerungen aktivieren",
+          "occupancy_audio_only": "Nur ansagen, wenn jemand zu Hause ist",
+          "occupancy_entity": "Anwesenheitssensor (optional)",
+          "audio_tts_entity": "Text-to-Speech-Dienst (optional)",
+          "audio_targets": "Lautsprecher (optional)",
+          "audio_lead_time_hours": "Vorlaufzeit der Sprach-Erinnerung",
+          "audio_interval_minutes": "Intervall der Sprach-Erinnerung",
+          "audio_volume_percent": "Lautstärke der Ansage",
+          "disruptive_max_count": "Max. störende Erinnerungen pro Fütterungszyklus",
+          "disruptive_max_overdue_hours": "Störende Erinnerungen beenden nach Stunden Überfälligkeit",
+          "light_targets": "Lampen für Licht-Erinnerung (optional)",
+          "light_color": "Farbe der Licht-Erinnerung",
+          "light_flash_count": "Anzahl Lichtblitze",
+          "light_pulse_seconds": "Dauer eines Lichtblitzes",
+          "light_gap_seconds": "Pause zwischen Lichtblitzen"
+        },
+        "data_description": {
+          "last_fed": "Optional. Leer lassen, wenn der Starter noch nicht gefüttert wurde.",
+          "bench_interval_hours": "Stunden zwischen zwei Fütterungen bei Raumtemperatur. Standard: 48.",
+          "fridge_interval_hours": "Stunden zwischen zwei Fütterungen im Kühlschrank. Standard: 168.",
+          "preferred_time_enabled": "Fütterungszeitpunkte auf eine feste Uhrzeit ausrichten.",
+          "bench_preferred_feed_time": "Uhrzeit, zu der eine Fütterung bei Raumtemperatur fällig wird.",
+          "fridge_preferred_feed_time": "Uhrzeit, zu der eine Fütterung im Kühlschrank fällig wird.",
+          "holiday_mode_entity": "Optional. Vorhandener Binärsensor, der den Urlaubsmodus anzeigt. Leer lassen, wenn der Urlaubsmodus die Erinnerungen nicht beeinflussen soll.",
+          "holiday_mode_policy": "Legt fest, ob der Urlaubsmodus nur Push, alle Erinnerungen oder gar nichts unterdrückt.",
+          "due_soon_hours": "Stunden vor Fälligkeit, zu denen die erste Erinnerung kommt. 0 schaltet die Vorab-Erinnerung ab.",
+          "notification_targets": "Optional. Eine oder mehrere Benachrichtigungs-Entitäten für Push-Erinnerungen. Leer lassen für keine Push-Meldungen.",
+          "overdue_interval_minutes": "Minuten zwischen Erinnerungen nach Fälligkeit. Minimum: 5.",
+          "quiet_hours_enabled": "Geplante Erinnerungen in der nächtlichen Ruhezeit unterdrücken.",
+          "quiet_start": "Ab dieser Uhrzeit werden keine geplanten Erinnerungen gesendet.",
+          "quiet_end": "Ab dieser Uhrzeit werden geplante Erinnerungen wieder gesendet.",
+          "confirm_feed": "Bei jeder erfassten Fütterung eine Bestätigung an dieselben Ziele senden.",
+          "audio_enabled": "Fütterungs-Erinnerungen über Home-Assistant-Mediaplayer ansagen.",
+          "occupancy_audio_only": "Wenn aktiv, wird nur angesagt, solange der Anwesenheitssensor an ist.",
+          "occupancy_entity": "Optional. Binärsensor, der anzeigt, dass jemand zu Hause ist. Nur relevant, wenn anwesenheitsabhängige Ansagen aktiv sind. Standard: binary_sensor.house_occupied.",
+          "audio_tts_entity": "Optional. Stimme bzw. Text-to-Speech-Dienst für Sprach-Erinnerungen.",
+          "audio_targets": "Optional. Ein oder mehrere Mediaplayer für Sprach-Erinnerungen. Nicht verfügbare Player werden übersprungen.",
+          "audio_lead_time_hours": "Stunden vor Fälligkeit, ab denen angesagt wird. 0 = erst bei Fälligkeit.",
+          "audio_interval_minutes": "Minuten zwischen Ansagen. Ruhezeit und Schlummern gelten auch hier.",
+          "audio_volume_percent": "Vorübergehende Lautstärke für Ansagen. Danach wird die vorherige Lautstärke wiederhergestellt.",
+          "disruptive_max_count": "Maximale Anzahl Sprach-/Licht-Erinnerungen, danach Pause bis zur nächsten Fütterung. 0 = unbegrenzt.",
+          "disruptive_max_overdue_hours": "Sprach- und Licht-Erinnerungen so viele Stunden nach Fälligkeit beenden. Push läuft weiter. 0 = unbegrenzt.",
+          "light_targets": "Optional. Farbfähige Lampen, die bei jeder Push- oder Sprach-Erinnerung blinken. Leer lassen für keine Licht-Erinnerung.",
+          "light_color": "Farbe der Lichtblitze. Standard: Rot.",
+          "light_flash_count": "Anzahl der Farbblitze pro Licht-Erinnerung. Standard: 3.",
+          "light_pulse_seconds": "Sekunden, die die Farbe pro Blitz sichtbar ist. Standard: 1.",
+          "light_gap_seconds": "Sekunden in der Ausgangsfarbe bzw. aus zwischen den Blitzen. Standard: 0,25."
+        }
+      }
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Fütterungs-Erinnerungen",
+        "description": "Für den Zeitplan reichen die Fütterungsintervalle bei Raumtemperatur und im Kühlschrank. Feste Zeiten, Urlaubsmodus, Push, Ruhezeit, Sprache, Anwesenheit und Licht sind optional. Nicht benötigte Ziele leer und optionale Funktionen aus lassen.",
+        "data": {
+          "bench_interval_hours": "Fütterungsintervall bei Raumtemperatur",
+          "fridge_interval_hours": "Fütterungsintervall im Kühlschrank",
+          "preferred_time_enabled": "Feste Fütterungszeit verwenden",
+          "bench_preferred_feed_time": "Feste Fütterungszeit bei Raumtemperatur",
+          "fridge_preferred_feed_time": "Feste Fütterungszeit im Kühlschrank",
+          "holiday_mode_entity": "Urlaubsmodus-Sensor (optional)",
+          "holiday_mode_policy": "Erinnerungen im Urlaubsmodus",
+          "due_soon_hours": "Vorlaufzeit der Erinnerung",
+          "notification_targets": "Benachrichtigungsziele (optional)",
+          "overdue_interval_minutes": "Wiederholungsintervall nach Fälligkeit",
+          "quiet_hours_enabled": "Ruhezeit aktivieren",
+          "quiet_start": "Beginn der Ruhezeit",
+          "quiet_end": "Ende der Ruhezeit",
+          "confirm_feed": "Erfasste Fütterungen bestätigen",
+          "audio_enabled": "Sprach-Erinnerungen aktivieren",
+          "occupancy_audio_only": "Nur ansagen, wenn jemand zu Hause ist",
+          "occupancy_entity": "Anwesenheitssensor (optional)",
+          "audio_tts_entity": "Text-to-Speech-Dienst (optional)",
+          "audio_targets": "Lautsprecher (optional)",
+          "audio_lead_time_hours": "Vorlaufzeit der Sprach-Erinnerung",
+          "audio_interval_minutes": "Intervall der Sprach-Erinnerung",
+          "audio_volume_percent": "Lautstärke der Ansage",
+          "disruptive_max_count": "Max. störende Erinnerungen pro Fütterungszyklus",
+          "disruptive_max_overdue_hours": "Störende Erinnerungen beenden nach Stunden Überfälligkeit",
+          "light_targets": "Lampen für Licht-Erinnerung (optional)",
+          "light_color": "Farbe der Licht-Erinnerung",
+          "light_flash_count": "Anzahl Lichtblitze",
+          "light_pulse_seconds": "Dauer eines Lichtblitzes",
+          "light_gap_seconds": "Pause zwischen Lichtblitzen"
+        },
+        "data_description": {
+          "bench_interval_hours": "Stunden zwischen zwei Fütterungen bei Raumtemperatur.",
+          "fridge_interval_hours": "Stunden zwischen zwei Fütterungen im Kühlschrank.",
+          "preferred_time_enabled": "Fütterungszeitpunkte auf eine feste Uhrzeit ausrichten.",
+          "bench_preferred_feed_time": "Uhrzeit, zu der eine Fütterung bei Raumtemperatur fällig wird.",
+          "fridge_preferred_feed_time": "Uhrzeit, zu der eine Fütterung im Kühlschrank fällig wird.",
+          "holiday_mode_entity": "Optional. Vorhandener Binärsensor, der den Urlaubsmodus anzeigt. Leer lassen, wenn der Urlaubsmodus die Erinnerungen nicht beeinflussen soll.",
+          "holiday_mode_policy": "Legt fest, ob der Urlaubsmodus nur Push, alle Erinnerungen oder gar nichts unterdrückt.",
+          "due_soon_hours": "Stunden vor Fälligkeit, zu denen die erste Erinnerung kommt. 0 schaltet die Vorab-Erinnerung ab.",
+          "notification_targets": "Optional. Eine oder mehrere Benachrichtigungs-Entitäten für Push-Erinnerungen. Leer lassen für keine Push-Meldungen.",
+          "overdue_interval_minutes": "Minuten zwischen Erinnerungen nach Fälligkeit. Minimum: 5.",
+          "quiet_hours_enabled": "Geplante Erinnerungen in der nächtlichen Ruhezeit unterdrücken.",
+          "quiet_start": "Ab dieser Uhrzeit werden keine geplanten Erinnerungen gesendet.",
+          "quiet_end": "Ab dieser Uhrzeit werden geplante Erinnerungen wieder gesendet.",
+          "confirm_feed": "Bei jeder erfassten Fütterung eine Bestätigung an dieselben Ziele senden.",
+          "audio_enabled": "Fütterungs-Erinnerungen über Home-Assistant-Mediaplayer ansagen.",
+          "occupancy_audio_only": "Wenn aktiv, wird nur angesagt, solange der Anwesenheitssensor an ist.",
+          "occupancy_entity": "Optional. Binärsensor, der anzeigt, dass jemand zu Hause ist. Nur relevant, wenn anwesenheitsabhängige Ansagen aktiv sind. Standard: binary_sensor.house_occupied.",
+          "audio_tts_entity": "Optional. Stimme bzw. Text-to-Speech-Dienst für Sprach-Erinnerungen.",
+          "audio_targets": "Optional. Ein oder mehrere Mediaplayer für Sprach-Erinnerungen. Nicht verfügbare Player werden übersprungen.",
+          "audio_lead_time_hours": "Stunden vor Fälligkeit, ab denen angesagt wird. 0 = erst bei Fälligkeit.",
+          "audio_interval_minutes": "Minuten zwischen Ansagen. Ruhezeit und Schlummern gelten auch hier.",
+          "audio_volume_percent": "Vorübergehende Lautstärke für Ansagen. Danach wird die vorherige Lautstärke wiederhergestellt.",
+          "disruptive_max_count": "Maximale Anzahl Sprach-/Licht-Erinnerungen, danach Pause bis zur nächsten Fütterung. 0 = unbegrenzt.",
+          "disruptive_max_overdue_hours": "Sprach- und Licht-Erinnerungen so viele Stunden nach Fälligkeit beenden. Push läuft weiter. 0 = unbegrenzt.",
+          "light_targets": "Optional. Farbfähige Lampen, die bei jeder Push- oder Sprach-Erinnerung blinken. Leer lassen für keine Licht-Erinnerung.",
+          "light_color": "Farbe der Lichtblitze. Standard: Rot.",
+          "light_flash_count": "Anzahl der Farbblitze pro Licht-Erinnerung. Standard: 3.",
+          "light_pulse_seconds": "Sekunden, die die Farbe pro Blitz sichtbar ist. Standard: 1.",
+          "light_gap_seconds": "Sekunden in der Ausgangsfarbe bzw. aus zwischen den Blitzen. Standard: 0,25."
+        }
+      }
+    }
+  },
+  "selector": {
+    "location": {
+      "options": {
+        "bench": "Raumtemperatur",
+        "refrigerator": "Kühlschrank"
+      }
+    },
+    "holiday_mode_policy": {
+      "options": {
+        "suppress_push": "Nur Push unterdrücken",
+        "suppress_all": "Alle Erinnerungen unterdrücken",
+        "ignore": "Urlaubsmodus ignorieren"
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "last_fed": {
+        "name": "Zuletzt gefüttert"
+      },
+      "next_feed_due": {
+        "name": "Nächste Fütterung fällig"
+      },
+      "bench_feed_frequency": {
+        "name": "Fütterungsintervall Raumtemperatur"
+      },
+      "fridge_feed_frequency": {
+        "name": "Fütterungsintervall Kühlschrank"
+      },
+      "reminder_lead_time": {
+        "name": "Vorlaufzeit Erinnerung"
+      },
+      "notification_targets": {
+        "name": "Benachrichtigungsziele"
+      },
+      "overdue_reminder_interval": {
+        "name": "Wiederholungsintervall nach Fälligkeit"
+      },
+      "quiet_hours": {
+        "name": "Ruhezeit"
+      },
+      "feed_confirmation": {
+        "name": "Fütterungsbestätigung"
+      },
+      "last_reminder_sent": {
+        "name": "Letzte Erinnerung gesendet"
+      },
+      "audio_reminders": {
+        "name": "Sprach-Erinnerungen"
+      },
+      "audio_tts_provider": {
+        "name": "Stimme"
+      },
+      "audio_targets": {
+        "name": "Lautsprecher"
+      },
+      "audio_lead_time": {
+        "name": "Vorlaufzeit Sprach-Erinnerung"
+      },
+      "audio_reminder_interval": {
+        "name": "Intervall Sprach-Erinnerung"
+      },
+      "last_audio_reminder": {
+        "name": "Letzte Sprach-Erinnerung"
+      },
+      "light_targets": {
+        "name": "Lampen für Licht-Erinnerung"
+      },
+      "last_light_reminder": {
+        "name": "Letzte Licht-Erinnerung"
+      },
+      "audio_volume": {
+        "name": "Lautstärke der Ansage"
+      },
+      "light_color": {
+        "name": "Farbe der Licht-Erinnerung"
+      },
+      "light_timing": {
+        "name": "Taktung der Licht-Erinnerung"
+      },
+      "preferred_feed_time": {
+        "name": "Feste Fütterungszeit"
+      },
+      "feed_history": {
+        "name": "Fütterungsverlauf"
+      },
+      "schedule_status": {
+        "name": "Status",
+        "state": {
+          "on_schedule": "Im Plan",
+          "due_today": "Heute fällig",
+          "due_soon": "Bald fällig",
+          "overdue": "Wartet auf Fütterung",
+          "holiday": "Urlaubsmodus",
+          "holiday_push_suppressed": "Urlaubsmodus – Push unterdrückt",
+          "snoozed": "Schlummert",
+          "quiet_hours": "Ruhezeit",
+          "silent_until_feed": "Stumm bis zur nächsten Fütterung",
+          "reminders_disabled": "Erinnerungen aus"
+        }
+      },
+      "next_reminder": {
+        "name": "Nächste Erinnerung"
+      },
+      "reminder_channels": {
+        "name": "Erinnerungskanäle"
+      },
+      "disruptive_reminder_count": {
+        "name": "Anzahl störender Erinnerungen"
+      },
+      "holiday_mode_policy": {
+        "name": "Regel Urlaubsmodus"
+      },
+      "audio_occupancy_policy": {
+        "name": "Regel Anwesenheit für Ansagen"
+      }
+    },
+    "binary_sensor": {
+      "feed_due": {
+        "name": "Fütterung fällig"
+      },
+      "feed_due_soon": {
+        "name": "Fütterung bald fällig"
+      },
+      "feed_due_today": {
+        "name": "Fütterung heute fällig"
+      },
+      "configuration_problem": {
+        "name": "Konfigurationsproblem"
+      }
+    },
+    "button": {
+      "fed_now": {
+        "name": "Jetzt gefüttert"
+      },
+      "snooze": {
+        "name": "Erinnerungen schlummern"
+      },
+      "test_push_reminder": {
+        "name": "Push-Erinnerung testen"
+      },
+      "test_audio_reminder": {
+        "name": "Sprach-Erinnerung testen"
+      },
+      "delay_next_feed": {
+        "name": "Nächste Fütterung verschieben"
+      },
+      "feed_and_refrigerate": {
+        "name": "Füttern und in den Kühlschrank"
+      },
+      "apply_feed_correction": {
+        "name": "Korrektur übernehmen"
+      },
+      "delete_selected_feed": {
+        "name": "Ausgewählte Fütterung löschen"
+      }
+    },
+    "date": {
+      "last_fed_date": {
+        "name": "Korrigiertes Fütterungsdatum"
+      },
+      "next_feed_date": {
+        "name": "Nächstes Fütterungsdatum"
+      }
+    },
+    "time": {
+      "last_fed_clock": {
+        "name": "Korrigierte Fütterungszeit"
+      },
+      "next_feed_time": {
+        "name": "Nächste Fütterungszeit"
+      }
+    },
+    "select": {
+      "storage_location": {
+        "name": "Standort",
+        "state": {
+          "bench": "Raumtemperatur",
+          "refrigerator": "Kühlschrank"
+        }
+      },
+      "snooze_duration": {
+        "name": "Schlummerdauer",
+        "state": {
+          "1": "1 Stunde",
+          "3": "3 Stunden",
+          "12": "12 Stunden"
+        }
+      },
+      "delay_duration": {
+        "name": "Verschiebedauer",
+        "state": {
+          "1": "1 Stunde",
+          "3": "3 Stunden",
+          "tomorrow_morning": "Morgen früh"
+        }
+      },
+      "feed_to_edit": {
+        "name": "Zu bearbeitende Fütterung"
+      }
+    },
+    "switch": {
+      "reminders": {
+        "name": "Erinnerungen"
+      },
+      "push_reminders": {
+        "name": "Push-Erinnerungen"
+      },
+      "audio_reminders": {
+        "name": "Sprach-Erinnerungen"
+      },
+      "light_reminders": {
+        "name": "Licht-Erinnerungen"
+      },
+      "silent_until_next_feed": {
+        "name": "Stumm bis zur nächsten Fütterung"
+      }
+    },
+    "calendar": {
+      "feeding_calendar": {
+        "name": "Fütterungskalender"
+      }
+    },
+    "event": {
+      "starter_event": {
+        "name": "Starter-Aktivität",
+        "state": {
+          "feed_recorded": "Fütterung erfasst",
+          "due_soon": "Fütterung bald fällig",
+          "overdue": "Fütterung wartet",
+          "location_changed": "Standort geändert",
+          "deadline_delayed": "Fälligkeit geändert"
+        }
+      }
+    }
+  },
+  "issues": {
+    "invalid_targets": {
+      "title": "{starter}: Erinnerungsziele fehlen",
+      "description": "Diese konfigurierten Entitäten gibt es nicht mehr: {targets}. In den Optionen von Sourdough Manager gültige Ersatzziele auswählen."
+    }
+  },
+  "common": {
+    "due_soon_title": "{starter} bald füttern",
+    "due_soon_message": "{starter} muss am {due} gefüttert werden.",
+    "overdue_1_title": "{starter} muss gefüttert werden",
+    "overdue_1_message": "{starter} muss jetzt gefüttert werden.",
+    "overdue_2_title": "{starter} wartet aufs Füttern",
+    "overdue_2_message": "{starter} ist seit {delay} fällig. Füttere ihn, sobald du kannst.",
+    "overdue_3_title": "{starter} wartet immer noch aufs Füttern",
+    "overdue_3_message": "{starter} ist seit {delay} fällig.",
+    "overdue_4_title": "{starter} muss weiterhin gefüttert werden",
+    "overdue_4_message": "{starter} ist seit {delay} fällig. Füttere ihn, wenn es passt.",
+    "audio_lead_message": "{starter} muss in {remaining} gefüttert werden.",
+    "confirm_title": "{starter} gefüttert",
+    "confirm_message": "Fütterung von {starter} wurde erfasst.",
+    "test_title": "TEST — {title}",
+    "test_message": "Testerinnerung. {message}",
+    "action_fed_now": "Jetzt gefüttert",
+    "action_snooze": "{duration} schlummern",
+    "calendar_summary": "{starter} füttern",
+    "calendar_description": "Geplant von Sourdough Manager",
+    "calendar_due": "Fällig um {time}",
+    "calendar_fed_summary": "{starter} gefüttert",
+    "calendar_storage": "Standort: {location}",
+    "calendar_storage_late": "Standort: {location}; {minutes} Minuten nach Fälligkeit gefüttert",
+    "location_bench": "Arbeitsplatte",
+    "location_refrigerator": "Kühlschrank",
+    "location_unknown": "unbekannt",
+    "not_configured": "Nicht eingerichtet",
+    "only_while_occupied": "Nur bei Anwesenheit",
+    "always": "Immer",
+    "enabled": "Aktiviert",
+    "disabled": "Deaktiviert",
+    "none": "Keine",
+    "channel_push": "Push",
+    "channel_audio": "Sprache",
+    "channel_light": "Licht",
+    "light_timing": "{count} × {pulse} s, {gap} s Pause",
+    "duration_day": "{count} Tag",
+    "duration_days": "{count} Tage",
+    "duration_hour": "{count} Stunde",
+    "duration_hours": "{count} Stunden",
+    "duration_minute": "{count} Minute",
+    "duration_minutes": "{count} Minuten",
+    "duration_disabled": "Deaktiviert",
+    "time_format": "%H:%M",
+    "time_am": "AM",
+    "time_pm": "PM",
+    "due_format": "{weekday}, {day}. {month} um {time}",
+    "clock_format": "%H:%M",
+    "clock_am": "AM",
+    "clock_pm": "PM",
+    "clock_range": "{start} bis {end}",
+    "weekday_0": "Montag",
+    "weekday_1": "Dienstag",
+    "weekday_2": "Mittwoch",
+    "weekday_3": "Donnerstag",
+    "weekday_4": "Freitag",
+    "weekday_5": "Samstag",
+    "weekday_6": "Sonntag",
+    "month_1": "Januar",
+    "month_2": "Februar",
+    "month_3": "März",
+    "month_4": "April",
+    "month_5": "Mai",
+    "month_6": "Juni",
+    "month_7": "Juli",
+    "month_8": "August",
+    "month_9": "September",
+    "month_10": "Oktober",
+    "month_11": "November",
+    "month_12": "Dezember"
+  },
+  "exceptions": {
+    "no_notification_targets": {
+      "message": "Für diesen Starter sind keine Benachrichtigungsziele eingerichtet"
+    },
+    "audio_requirements_missing": {
+      "message": "Eine Sprachausgabe und ein Audioziel sind erforderlich"
+    },
+    "no_audio_targets_available": {
+      "message": "Keines der eingerichteten Audioziele ist verfügbar"
+    },
+    "feed_not_found": {
+      "message": "Die ausgewählte Fütterung existiert nicht mehr"
+    },
+    "select_feed_before_edit": {
+      "message": "Wähle zuerst eine Fütterung aus, bevor du sie bearbeitest"
+    },
+    "select_feed_and_time": {
+      "message": "Wähle zuerst eine Fütterung und die korrigierte Zeit aus"
+    },
+    "select_feed_before_delete": {
+      "message": "Wähle zuerst eine Fütterung aus, bevor du sie löschst"
+    },
+    "delay_not_available": {
+      "message": "Die nächste Fütterung kann nur am Fälligkeitstag oder bei Überfälligkeit verschoben werden"
+    },
+    "record_feed_before_delay": {
+      "message": "Erfasse eine Fütterung, bevor du ihre Fälligkeit verschiebst"
+    }
+  }
+}

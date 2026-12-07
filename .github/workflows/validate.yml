@@ -52,6 +52,7 @@ jobs:
           python -m json.tool custom_components/sourdough_manager/manifest.json >/dev/null
           python -m json.tool custom_components/sourdough_manager/strings.json >/dev/null
           python -m json.tool custom_components/sourdough_manager/translations/en.json >/dev/null
+          python -m json.tool custom_components/sourdough_manager/translations/de.json >/dev/null
           python - <<'PY'
           from pathlib import Path
           import yaml

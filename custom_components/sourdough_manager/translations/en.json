@@ -385,5 +385,106 @@
       "title": "{starter} has missing reminder targets",
       "description": "These configured entities no longer exist: {targets}. Open Sourdough Manager options and select valid replacement targets."
     }
+  },
+  "common": {
+    "due_soon_title": "{starter} feeding due soon",
+    "due_soon_message": "{starter} is due to be fed at {due}.",
+    "overdue_1_title": "{starter} feeding is due",
+    "overdue_1_message": "{starter} is now due to be fed.",
+    "overdue_2_title": "{starter} is waiting for a feed",
+    "overdue_2_message": "{starter} has been due for {delay}. Feed it when you can.",
+    "overdue_3_title": "{starter} is still waiting for a feed",
+    "overdue_3_message": "{starter} has been due for {delay}.",
+    "overdue_4_title": "{starter} feeding remains due",
+    "overdue_4_message": "{starter} has been due for {delay}. Feed it when convenient.",
+    "audio_lead_message": "{starter} will be due for feeding in {remaining}.",
+    "confirm_title": "{starter} feed recorded",
+    "confirm_message": "{starter} was recorded as fed.",
+    "test_title": "TEST — {title}",
+    "test_message": "Test reminder. {message}",
+    "action_fed_now": "Fed now",
+    "action_snooze": "Snooze {duration}",
+    "calendar_summary": "Feed {starter}",
+    "calendar_description": "Scheduled by Sourdough Manager",
+    "calendar_due": "Due {time}",
+    "calendar_fed_summary": "{starter} fed",
+    "calendar_storage": "Storage: {location}",
+    "calendar_storage_late": "Storage: {location}; fed {minutes} minutes after due time",
+    "location_bench": "bench",
+    "location_refrigerator": "refrigerator",
+    "location_unknown": "unknown",
+    "not_configured": "Not configured",
+    "only_while_occupied": "Only while occupied",
+    "always": "Always",
+    "enabled": "Enabled",
+    "disabled": "Disabled",
+    "none": "None",
+    "channel_push": "push",
+    "channel_audio": "audio",
+    "channel_light": "light",
+    "light_timing": "{count} × {pulse}s, {gap}s gap",
+    "duration_day": "{count} day",
+    "duration_days": "{count} days",
+    "duration_hour": "{count} hour",
+    "duration_hours": "{count} hours",
+    "duration_minute": "{count} minute",
+    "duration_minutes": "{count} minutes",
+    "duration_disabled": "Disabled",
+    "time_format": "%-I:%M %p",
+    "time_am": "AM",
+    "time_pm": "PM",
+    "due_format": "{time} on {weekday}, {day} {month}",
+    "clock_format": "%-I:%M %p",
+    "clock_am": "am",
+    "clock_pm": "pm",
+    "clock_range": "{start} to {end}",
+    "weekday_0": "Monday",
+    "weekday_1": "Tuesday",
+    "weekday_2": "Wednesday",
+    "weekday_3": "Thursday",
+    "weekday_4": "Friday",
+    "weekday_5": "Saturday",
+    "weekday_6": "Sunday",
+    "month_1": "January",
+    "month_2": "February",
+    "month_3": "March",
+    "month_4": "April",
+    "month_5": "May",
+    "month_6": "June",
+    "month_7": "July",
+    "month_8": "August",
+    "month_9": "September",
+    "month_10": "October",
+    "month_11": "November",
+    "month_12": "December"
+  },
+  "exceptions": {
+    "no_notification_targets": {
+      "message": "No notification targets are configured for this starter"
+    },
+    "audio_requirements_missing": {
+      "message": "A text-to-speech provider and audio target are required"
+    },
+    "no_audio_targets_available": {
+      "message": "None of the configured audio targets are available"
+    },
+    "feed_not_found": {
+      "message": "The selected feed no longer exists"
+    },
+    "select_feed_before_edit": {
+      "message": "Select a feed before editing it"
+    },
+    "select_feed_and_time": {
+      "message": "Select a feed and corrected time first"
+    },
+    "select_feed_before_delete": {
+      "message": "Select a feed before deleting it"
+    },
+    "delay_not_available": {
+      "message": "The next feeding can only be delayed on its due date or while overdue"
+    },
+    "record_feed_before_delay": {
+      "message": "Record a feed before delaying its due time"
+    }
   }
 }
