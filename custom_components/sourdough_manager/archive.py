@@ -107,19 +107,7 @@ def import_history(
     """Import a starter's feed history once (only if entry has no records)."""
     if any(item.get("entry_id") == entry_id for item in records):
         return list(records)
-    imported = [
-        {
-            "id": feed.get("id"),
-            "entry_id": entry_id,
-            "starter": starter,
-            "fed_at": utc_iso(feed.get("fed_at")),
-            "location": feed.get("location"),
-            "flour": None,
-            "ratio": None,
-            "note": None,
-        }
-        for feed in history
-    ]
+    imported = [archive_record(entry_id, starter, feed) for feed in history]
     return [*records, *imported]
 
 
