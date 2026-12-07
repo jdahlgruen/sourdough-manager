@@ -317,9 +317,24 @@ def test_set_next_field_stores_value_and_empty_as_none():
 
 
 def test_new_store_defaults_include_next_fields():
-    source = Path(storage_module.__file__).read_text()
-    for key in ("next_flour", "next_ratio", "next_note", "archive_imported"):
-        assert f'"{key}"' in source
+    class EmptyStore:
+        saved = None
+
+        async def async_load(self):
+            return None
+
+        async def async_save(self, data):
+            self.saved = data
+
+    store = object.__new__(storage_module.StarterStore)
+    store._store = EmptyStore()
+    data = run(store.load("refrigerator", "2026-01-01T08:00:00+00:00"))
+    assert data["location"] == "refrigerator"
+    assert data["last_fed"] == "2026-01-01T08:00:00+00:00"
+    assert data["archive_imported"] is False
+    for key in ("next_flour", "next_ratio", "next_note"):
+        assert data[key] is None
+    assert store._store.saved == data
 
 
 # --- service schemas -------------------------------------------------------
@@ -357,3 +372,107 @@ def test_update_feed_schema_with_and_without_new_fields():
         schema({"config_entry_id": "e1"})
     with pytest.raises(Invalid):
         schema({"config_entry_id": "e1", "feed_id": "f1", "ratio": "x" * 101})
+
+
+# --- audit fixes -----------------------------------------------------------
+
+
+class YieldingStore(FakeStore):
+    """Pauses like the real Store, whose write runs in an executor."""
+
+    async def save(self, data):
+        await asyncio.sleep(0)
+        self.saved.append(data)
+
+
+def test_naive_fed_at_is_local_time():
+    old_tz = dt_util.get_default_time_zone()
+    dt_util.set_default_time_zone(dt_util.get_time_zone("Europe/Berlin"))
+    try:
+        coord = make_coordinator()
+        run(coord.record_feed(datetime(2026, 12, 7, 8, 0)))
+    finally:
+        dt_util.set_default_time_zone(old_tz)
+    assert coord.data["last_fed"] == "2026-12-07T07:00:00+00:00"
+
+
+def test_simultaneous_fed_now_records_one_feed():
+    coord = make_coordinator()
+    coord.store = YieldingStore()
+
+    async def both():
+        return await asyncio.gather(
+            coord.record_feed(protect_duplicate=True),
+            coord.record_feed(protect_duplicate=True),
+        )
+
+    assert sorted(run(both())) == [False, True]
+    assert len(coord.data["feed_history"]) == 1
+
+
+def test_update_feed_keeps_a_feed_recorded_during_the_archive_write():
+    coord = make_coordinator({"feed_history": [history_feed("a", iso(60))]})
+
+    class SlowArchive(FakeArchive):
+        async def async_update(self, fn):
+            await asyncio.sleep(0)
+            await asyncio.sleep(0)
+            return await super().async_update(fn)
+
+    coord.archive_fake = SlowArchive([archived("a", iso(60))])
+    coord.hass.data[DOMAIN]["archive"] = coord.archive_fake
+
+    async def both():
+        await asyncio.gather(
+            coord.update_feed("a", note="sour"),
+            coord.record_feed(),
+        )
+
+    run(both())
+    history = coord.data["feed_history"]
+    assert len(history) == 2
+    assert history[0]["note"] == "sour"
+
+
+def test_reload_does_not_refire_an_existing_overdue_state(monkeypatch):
+    coord = make_coordinator()
+
+    async def load(location, last_fed):
+        return dict(coord.data)
+
+    async def texts(hass):
+        return None
+
+    coord.store.load = load
+    monkeypatch.setattr(coordinator_module, "async_load_texts", texts)
+    coord._update_configuration_issue = lambda: None
+    coord.schedule_state = lambda: (True, False)
+    run(coord.async_load())
+    assert coord._was_due is True
+    assert coord._was_due_soon is False
+
+
+def test_overdue_push_repeats_only_after_the_interval():
+    now = dt_util.utcnow()
+    coord = make_coordinator()
+    coord.entry.options = {
+        "notification_targets": ["notify.phone"],
+        "overdue_interval_minutes": 60,
+    }
+    coord.next_due = lambda: now - timedelta(minutes=10)
+    coord.push_notifications_paused = lambda: False
+    coord.texts = SimpleNamespace(overdue_copy=lambda starter, hours: ("t", "m"))
+    sent = []
+
+    async def notify(targets, message, **kwargs):
+        sent.append(targets)
+
+    coord._async_notify = notify
+
+    coord.data["last_overdue_reminder_at"] = (now - timedelta(minutes=5)).isoformat()
+    assert run(coord._async_send_overdue_reminder()) is False
+    assert sent == []
+
+    coord.data["last_overdue_reminder_at"] = (now - timedelta(minutes=61)).isoformat()
+    assert run(coord._async_send_overdue_reminder()) is True
+    assert sent == [["notify.phone"]]

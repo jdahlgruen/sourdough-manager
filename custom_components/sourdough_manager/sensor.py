@@ -397,9 +397,7 @@ class NotificationTargetsSensor(StarterEntity, SensorEntity):
 
     @property
     def native_value(self):
-        targets = self.coordinator.option(CONF_NOTIFICATION_TARGETS, [])
-        if isinstance(targets, str):
-            targets = [targets]
+        targets = self.coordinator.targets(CONF_NOTIFICATION_TARGETS)
         if not targets:
             return self.coordinator.texts.get("not_configured")
         names = [
@@ -412,8 +410,7 @@ class NotificationTargetsSensor(StarterEntity, SensorEntity):
 
     @property
     def extra_state_attributes(self):
-        targets = self.coordinator.option(CONF_NOTIFICATION_TARGETS, [])
-        return {"entity_ids": [targets] if isinstance(targets, str) else targets}
+        return {"entity_ids": self.coordinator.targets(CONF_NOTIFICATION_TARGETS)}
 
 
 class OverdueIntervalSensor(DurationSettingSensor):
@@ -542,9 +539,7 @@ class AudioTargetsSensor(StarterEntity, SensorEntity):
 
     @property
     def native_value(self):
-        targets = self.coordinator.option(CONF_AUDIO_TARGETS, [])
-        if isinstance(targets, str):
-            targets = [targets]
+        targets = self.coordinator.targets(CONF_AUDIO_TARGETS)
         if not targets:
             return self.coordinator.texts.get("not_configured")
         names = [
@@ -628,9 +623,7 @@ class LightTargetsSensor(StarterEntity, SensorEntity):
 
     @property
     def native_value(self):
-        targets = self.coordinator.option(CONF_LIGHT_TARGETS, [])
-        if isinstance(targets, str):
-            targets = [targets]
+        targets = self.coordinator.targets(CONF_LIGHT_TARGETS)
         if not targets:
             return self.coordinator.texts.get("not_configured")
         names = [

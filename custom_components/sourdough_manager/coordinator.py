@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
-from datetime import UTC, datetime, timedelta
+from datetime import datetime, timedelta
 from typing import Any
 from uuid import uuid4
 
@@ -122,6 +122,16 @@ class SourdoughCoordinator(FeedArchiveMixin, DataUpdateCoordinator[dict[str, Any
         """Return an option, falling back to config data."""
         return self.entry.options.get(key, self.entry.data.get(key, default))
 
+    def targets(self, key: str) -> list[str]:
+        """Return a target option as a list; older entries may store one string."""
+        value = self.option(key, [])
+        return [value] if isinstance(value, str) else value
+
+    async def _commit(self, data: dict[str, Any]) -> None:
+        """Publish new state before saving, so code running during the write sees it."""
+        self.async_set_updated_data(data)
+        await self.store.save(data)
+
     async def async_load(self) -> None:
         """Load persisted data and initialise threshold state."""
         self.texts: Texts = await async_load_texts(self.hass)
@@ -131,8 +141,8 @@ class SourdoughCoordinator(FeedArchiveMixin, DataUpdateCoordinator[dict[str, Any
         )
         self.async_set_updated_data(data)
         await self.async_load_archive()
-        self._was_due = False
-        self._was_due_soon = False
+        # A reload must not re-fire due-soon/overdue for a state already reached.
+        self._was_due, self._was_due_soon = self.schedule_state()
         self._update_configuration_issue()
 
     def next_due(self) -> datetime | None:
@@ -349,8 +359,7 @@ class SourdoughCoordinator(FeedArchiveMixin, DataUpdateCoordinator[dict[str, Any
                 )
                 + 1,
             }
-            await self.store.save(data)
-            self.async_set_updated_data(data)
+            await self._commit(data)
         if is_due and not self._was_due:
             self._fire(EVENT_OVERDUE)
         self._was_due = is_due
@@ -366,8 +375,7 @@ class SourdoughCoordinator(FeedArchiveMixin, DataUpdateCoordinator[dict[str, Any
             CONF_AUDIO_TARGETS,
             CONF_LIGHT_TARGETS,
         ):
-            value = self.option(key, [])
-            configured.extend([value] if isinstance(value, str) else value)
+            configured.extend(self.targets(key))
         tts = self.option(CONF_AUDIO_TTS_ENTITY, None)
         if tts:
             configured.append(tts)
@@ -419,9 +427,7 @@ class SourdoughCoordinator(FeedArchiveMixin, DataUpdateCoordinator[dict[str, Any
             return False
         if self.push_notifications_paused():
             return False
-        targets = self.option(CONF_NOTIFICATION_TARGETS, [])
-        if isinstance(targets, str):
-            targets = [targets]
+        targets = self.targets(CONF_NOTIFICATION_TARGETS)
         due = self.next_due()
         if not targets or due is None:
             return False
@@ -429,8 +435,7 @@ class SourdoughCoordinator(FeedArchiveMixin, DataUpdateCoordinator[dict[str, Any
         if self.data.get("last_reminder_for") == due_key:
             return False
         data = {**self.data, "last_reminder_for": due_key}
-        await self.store.save(data)
-        self.async_set_updated_data(data)
+        await self._commit(data)
         await self._async_notify(
             targets,
             self.texts.get(
@@ -449,9 +454,7 @@ class SourdoughCoordinator(FeedArchiveMixin, DataUpdateCoordinator[dict[str, Any
             return False
         if self.push_notifications_paused():
             return False
-        targets = self.option(CONF_NOTIFICATION_TARGETS, [])
-        if isinstance(targets, str):
-            targets = [targets]
+        targets = self.targets(CONF_NOTIFICATION_TARGETS)
         due = self.next_due()
         if not targets or due is None:
             return False
@@ -463,8 +466,7 @@ class SourdoughCoordinator(FeedArchiveMixin, DataUpdateCoordinator[dict[str, Any
         if last_sent and now - last_sent < timedelta(minutes=interval):
             return False
         data = {**self.data, "last_overdue_reminder_at": now.isoformat()}
-        await self.store.save(data)
-        self.async_set_updated_data(data)
+        await self._commit(data)
         hours_overdue = max(0.0, (now - due).total_seconds() / 3600)
         title, message = self.texts.overdue_copy(
             self.entry.title, hours_overdue
@@ -488,9 +490,7 @@ class SourdoughCoordinator(FeedArchiveMixin, DataUpdateCoordinator[dict[str, Any
         if not self.disruptive_reminders_allowed():
             return False
         tts_entity = self.option(CONF_AUDIO_TTS_ENTITY, None)
-        targets = self.option(CONF_AUDIO_TARGETS, [])
-        if isinstance(targets, str):
-            targets = [targets]
+        targets = self.targets(CONF_AUDIO_TARGETS)
         due = self.next_due()
         if not tts_entity or not targets or due is None:
             return False
@@ -533,8 +533,7 @@ class SourdoughCoordinator(FeedArchiveMixin, DataUpdateCoordinator[dict[str, Any
             spoken = True
         if spoken:
             data = {**self.data, "last_audio_reminder_at": now.isoformat()}
-            await self.store.save(data)
-            self.async_set_updated_data(data)
+            await self._commit(data)
         return spoken
 
     async def _async_send_light_reminder(
@@ -547,9 +546,7 @@ class SourdoughCoordinator(FeedArchiveMixin, DataUpdateCoordinator[dict[str, Any
             return False
         if not ignore_pause and not self.disruptive_reminders_allowed():
             return False
-        targets = self.option(CONF_LIGHT_TARGETS, [])
-        if isinstance(targets, str):
-            targets = [targets]
+        targets = self.targets(CONF_LIGHT_TARGETS)
         if not targets:
             return False
         now = dt_util.utcnow()
@@ -575,15 +572,12 @@ class SourdoughCoordinator(FeedArchiveMixin, DataUpdateCoordinator[dict[str, Any
                 **self.data,
                 "last_light_reminder_at": now.isoformat(),
             }
-            await self.store.save(data)
-            self.async_set_updated_data(data)
+            await self._commit(data)
         return flashed
 
     async def test_push_reminder(self) -> None:
         """Send a test push reminder and accompany it with the light alert."""
-        targets = self.option(CONF_NOTIFICATION_TARGETS, [])
-        if isinstance(targets, str):
-            targets = [targets]
+        targets = self.targets(CONF_NOTIFICATION_TARGETS)
         if not targets:
             raise HomeAssistantError(
                 translation_domain=DOMAIN, translation_key="no_notification_targets"
@@ -602,9 +596,7 @@ class SourdoughCoordinator(FeedArchiveMixin, DataUpdateCoordinator[dict[str, Any
     async def test_audio_reminder(self) -> None:
         """Speak a test reminder and accompany it with the light alert."""
         tts_entity = self.option(CONF_AUDIO_TTS_ENTITY, None)
-        targets = self.option(CONF_AUDIO_TARGETS, [])
-        if isinstance(targets, str):
-            targets = [targets]
+        targets = self.targets(CONF_AUDIO_TARGETS)
         if not tts_entity or not targets:
             raise HomeAssistantError(
                 translation_domain=DOMAIN, translation_key="audio_requirements_missing"
@@ -887,8 +879,7 @@ class SourdoughCoordinator(FeedArchiveMixin, DataUpdateCoordinator[dict[str, Any
                 **self.data,
                 "last_reminder_sent_at": dt_util.utcnow().isoformat(),
             }
-            await self.store.save(data)
-            self.async_set_updated_data(data)
+            await self._commit(data)
 
     @property
     def feed_action(self) -> str:
@@ -919,9 +910,6 @@ class SourdoughCoordinator(FeedArchiveMixin, DataUpdateCoordinator[dict[str, Any
             EVENT_LOCATION_CHANGED: "location_changed",
             EVENT_DEADLINE_DELAYED: "deadline_delayed",
         }[event_type]
-        now = dt_util.utcnow().isoformat()
-        self.data["last_event_type"] = short_type
-        self.data["last_event_at"] = now
         for listener in self._event_listeners:
             listener(short_type, event_data)
 
@@ -956,7 +944,8 @@ class SourdoughCoordinator(FeedArchiveMixin, DataUpdateCoordinator[dict[str, Any
                     return False
         fed_at = fed_at or now
         if fed_at.tzinfo is None:
-            fed_at = fed_at.replace(tzinfo=UTC)
+            fed_at = fed_at.replace(tzinfo=dt_util.get_default_time_zone())
+        fed_at = dt_util.as_utc(fed_at)
         due_at = self.next_due()
         elapsed_after_due = minutes_after_due(fed_at, due_at)
         fields = self.feed_fields(flour, ratio, note)
@@ -987,17 +976,14 @@ class SourdoughCoordinator(FeedArchiveMixin, DataUpdateCoordinator[dict[str, Any
             "disruptive_reminder_count": 0,
             **self.next_after_feed(fields),
         }
-        await self.store.save(data)
         self._was_due = False
         self._was_due_soon = False
-        self.async_set_updated_data(data)
+        await self._commit(data)
         await self.async_archive_feed(history[-1])
         self._fire(EVENT_FEED_RECORDED)
         await self._async_clear_overdue_notification()
         if bool(self.option(CONF_CONFIRM_FEED, False)):
-            targets = self.option(CONF_NOTIFICATION_TARGETS, [])
-            if isinstance(targets, str):
-                targets = [targets]
+            targets = self.targets(CONF_NOTIFICATION_TARGETS)
             if targets:
                 await self._async_notify(
                     targets,
@@ -1038,8 +1024,7 @@ class SourdoughCoordinator(FeedArchiveMixin, DataUpdateCoordinator[dict[str, Any
             "selected_feed_id": selected_id,
             "feed_edit_at": selected.get("fed_at"),
         }
-        await self.store.save(data)
-        self.async_set_updated_data(data)
+        await self._commit(data)
 
     async def set_feed_edit_at(self, fed_at: datetime) -> None:
         """Stage a corrected timestamp for the selected feed."""
@@ -1050,8 +1035,7 @@ class SourdoughCoordinator(FeedArchiveMixin, DataUpdateCoordinator[dict[str, Any
         if fed_at.tzinfo is None:
             fed_at = fed_at.replace(tzinfo=dt_util.get_default_time_zone())
         data = {**self.data, "feed_edit_at": dt_util.as_utc(fed_at).isoformat()}
-        await self.store.save(data)
-        self.async_set_updated_data(data)
+        await self._commit(data)
 
     async def apply_selected_feed_edit(self) -> None:
         """Apply the staged timestamp to one feed without appending history."""
@@ -1082,11 +1066,10 @@ class SourdoughCoordinator(FeedArchiveMixin, DataUpdateCoordinator[dict[str, Any
             "last_light_reminder_at": None,
             "disruptive_reminder_count": 0,
         }
-        await self.store.save(data)
-        await self.async_archive_change(selected_id, fed_at=fed_at.isoformat())
         self._was_due = False
         self._was_due_soon = False
-        self.async_set_updated_data(data)
+        await self._commit(data)
+        await self.async_archive_change(selected_id, fed_at=fed_at.isoformat())
 
     async def delete_selected_feed(self) -> None:
         """Delete one selected feed and select the newest remaining record."""
@@ -1118,17 +1101,15 @@ class SourdoughCoordinator(FeedArchiveMixin, DataUpdateCoordinator[dict[str, Any
             "last_light_reminder_at": None,
             "disruptive_reminder_count": 0,
         }
-        await self.store.save(data)
-        await self.async_archive_delete(selected_id)
         self._was_due = False
         self._was_due_soon = False
-        self.async_set_updated_data(data)
+        await self._commit(data)
+        await self.async_archive_delete(selected_id)
 
     async def set_delay_option(self, option: str) -> None:
         """Select the one-off delay used by the delay button."""
         data = {**self.data, "delay_option": option}
-        await self.store.save(data)
-        self.async_set_updated_data(data)
+        await self._commit(data)
 
     async def delay_next_feed(self) -> None:
         """Move the current due time by the selected one-off delay."""
@@ -1177,10 +1158,9 @@ class SourdoughCoordinator(FeedArchiveMixin, DataUpdateCoordinator[dict[str, Any
             "last_light_reminder_at": None,
             "disruptive_reminder_count": 0,
         }
-        await self.store.save(data)
         self._was_due = False
         self._was_due_soon = False
-        self.async_set_updated_data(data)
+        await self._commit(data)
         self._fire(EVENT_DEADLINE_DELAYED)
 
     async def record_feed_in_fridge(self) -> bool:
@@ -1191,9 +1171,7 @@ class SourdoughCoordinator(FeedArchiveMixin, DataUpdateCoordinator[dict[str, Any
 
     async def _async_clear_overdue_notification(self) -> None:
         """Remove this starter's tagged overdue Companion App alert."""
-        targets = self.option(CONF_NOTIFICATION_TARGETS, [])
-        if isinstance(targets, str):
-            targets = [targets]
+        targets = self.targets(CONF_NOTIFICATION_TARGETS)
         tag = f"sourdough_overdue_{self.entry.entry_id}"
         for entity_id in targets:
             service = entity_id.partition(".")[2]
@@ -1214,33 +1192,28 @@ class SourdoughCoordinator(FeedArchiveMixin, DataUpdateCoordinator[dict[str, Any
     async def set_reminders_enabled(self, enabled: bool) -> None:
         """Enable or disable every scheduled reminder channel."""
         data = {**self.data, "reminders_enabled": enabled}
-        await self.store.save(data)
-        self.async_set_updated_data(data)
+        await self._commit(data)
 
     async def set_channel_enabled(self, channel: str, enabled: bool) -> None:
         """Enable or disable one scheduled reminder channel."""
         data = {**self.data, f"{channel}_reminders_enabled": enabled}
-        await self.store.save(data)
-        self.async_set_updated_data(data)
+        await self._commit(data)
 
     async def set_silent_until_next_feed(self, enabled: bool) -> None:
         """Mute or restore disruptive reminders for the current cycle."""
         data = {**self.data, "silent_until_next_feed": enabled}
-        await self.store.save(data)
-        self.async_set_updated_data(data)
+        await self._commit(data)
 
     async def set_snooze_duration(self, hours: str) -> None:
         """Set the duration used by the snooze button and notification action."""
         data = {**self.data, "snooze_hours": hours}
-        await self.store.save(data)
-        self.async_set_updated_data(data)
+        await self._commit(data)
 
     async def snooze(self) -> None:
         """Pause reminders for the selected duration."""
         until = dt_util.utcnow() + timedelta(hours=float(self.data["snooze_hours"]))
         data = {**self.data, "snoozed_until": until.isoformat()}
-        await self.store.save(data)
-        self.async_set_updated_data(data)
+        await self._commit(data)
 
     async def set_location(self, location: str) -> None:
         """Change storage location and immediately recalculate the due time."""
@@ -1252,7 +1225,6 @@ class SourdoughCoordinator(FeedArchiveMixin, DataUpdateCoordinator[dict[str, Any
             "location_changed_at": dt_util.utcnow().isoformat(),
             "deadline_override": None,
         }
-        await self.store.save(data)
-        self.async_set_updated_data(data)
+        await self._commit(data)
         self._was_due, self._was_due_soon = self.schedule_state()
         self._fire(EVENT_LOCATION_CHANGED)

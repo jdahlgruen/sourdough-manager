@@ -5,7 +5,7 @@ from homeassistant.components.sensor import SensorEntity
 from homeassistant.helpers.dispatcher import async_dispatcher_connect
 
 from .archive import latest_for, sorted_newest_first
-from .const import DOMAIN, SIGNAL_ARCHIVE_UPDATED
+from .const import DOMAIN, MAX_ARCHIVE_ATTRIBUTE, SIGNAL_ARCHIVE_UPDATED
 from .entity import StarterEntity
 
 
@@ -50,7 +50,10 @@ class CurrentFeedFieldSensor(ArchiveSensorBase):
 
 
 class FeedArchiveSensor(ArchiveSensorBase):
-    """All archived feeds of all starters, kept out of the recorder."""
+    """Archived feeds of all starters, kept out of the recorder.
+
+    The state counts every archived feed; the attribute holds the newest ones.
+    """
 
     _attr_translation_key = "feed_archive"
     _unrecorded_attributes = frozenset({"feeds"})
@@ -64,4 +67,6 @@ class FeedArchiveSensor(ArchiveSensorBase):
 
     @property
     def extra_state_attributes(self) -> dict:
-        return {"feeds": sorted_newest_first(self._records)}
+        # shortcut: every starter's sensor sends the newest MAX_ARCHIVE_ATTRIBUTE
+        # feeds to the frontend; add paging if older feeds must show on dashboards.
+        return {"feeds": sorted_newest_first(self._records)[:MAX_ARCHIVE_ATTRIBUTE]}

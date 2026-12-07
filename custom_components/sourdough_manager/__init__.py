@@ -4,6 +4,7 @@ from __future__ import annotations
 import voluptuous as vol
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant, ServiceCall
+from homeassistant.exceptions import ServiceValidationError
 from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers import entity_registry as er
 
@@ -49,15 +50,20 @@ SET_NEXT_DUE_SCHEMA = vol.Schema(
 )
 
 
+def _coordinator(hass: HomeAssistant, call: ServiceCall) -> SourdoughCoordinator:
+    """Return the loaded starter named by an action call."""
+    entry = hass.config_entries.async_get_entry(call.data["config_entry_id"])
+    if entry is None or entry.domain != DOMAIN or entry.runtime_data is None:
+        raise ServiceValidationError("Unknown Sourdough Manager config entry")
+    return entry.runtime_data
+
+
 async def async_setup(hass: HomeAssistant, config: dict) -> bool:
     """Register the retrospective feed action."""
     hass.data.setdefault(DOMAIN, {})["archive"] = ArchiveStore(hass)
 
     async def record_feed(call: ServiceCall) -> None:
-        entry = hass.config_entries.async_get_entry(call.data["config_entry_id"])
-        if entry is None or entry.domain != DOMAIN or entry.runtime_data is None:
-            raise ValueError("Unknown Sourdough Manager config entry")
-        await entry.runtime_data.record_feed(
+        await _coordinator(hass, call).record_feed(
             call.data.get("fed_at"),
             flour=call.data.get("flour"),
             ratio=call.data.get("ratio"),
@@ -69,10 +75,7 @@ async def async_setup(hass: HomeAssistant, config: dict) -> bool:
     )
 
     async def update_feed(call: ServiceCall) -> None:
-        entry = hass.config_entries.async_get_entry(call.data["config_entry_id"])
-        if entry is None or entry.domain != DOMAIN or entry.runtime_data is None:
-            raise ValueError("Unknown Sourdough Manager config entry")
-        await entry.runtime_data.update_feed(
+        await _coordinator(hass, call).update_feed(
             call.data["feed_id"],
             fed_at=call.data.get("fed_at"),
             flour=call.data.get("flour"),
@@ -85,10 +88,7 @@ async def async_setup(hass: HomeAssistant, config: dict) -> bool:
     )
 
     async def set_next_feed_due(call: ServiceCall) -> None:
-        entry = hass.config_entries.async_get_entry(call.data["config_entry_id"])
-        if entry is None or entry.domain != DOMAIN or entry.runtime_data is None:
-            raise ValueError("Unknown Sourdough Manager config entry")
-        await entry.runtime_data.set_next_feed_due(call.data["due_at"])
+        await _coordinator(hass, call).set_next_feed_due(call.data["due_at"])
 
     hass.services.async_register(
         DOMAIN,
@@ -127,32 +127,21 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
 def _remove_obsolete_entities(hass: HomeAssistant, entry: ConfigEntry) -> None:
     """Remove entities retired by the focused tracker redesign."""
     registry = er.async_get(hass)
-    for key in OBSOLETE_ENTITY_KEYS:
+    obsolete = [
+        (platform, key)
+        for key in OBSOLETE_ENTITY_KEYS
+        for platform in ("sensor", "button", "number", "select")
+    ]
+    obsolete += [
+        ("datetime", "last_fed_time"),
+        ("datetime", "next_feed_deadline"),
+        ("sensor", "missed_feed_count"),
+    ]
+    for platform, key in obsolete:
         if entity_id := registry.async_get_entity_id(
-            "sensor", DOMAIN, f"{entry.entry_id}_{key}"
+            platform, DOMAIN, f"{entry.entry_id}_{key}"
         ):
             registry.async_remove(entity_id)
-        if entity_id := registry.async_get_entity_id(
-            "button", DOMAIN, f"{entry.entry_id}_{key}"
-        ):
-            registry.async_remove(entity_id)
-        if entity_id := registry.async_get_entity_id(
-            "number", DOMAIN, f"{entry.entry_id}_{key}"
-        ):
-            registry.async_remove(entity_id)
-        if entity_id := registry.async_get_entity_id(
-            "select", DOMAIN, f"{entry.entry_id}_{key}"
-        ):
-            registry.async_remove(entity_id)
-    for key in ("last_fed_time", "next_feed_deadline"):
-        if entity_id := registry.async_get_entity_id(
-            "datetime", DOMAIN, f"{entry.entry_id}_{key}"
-        ):
-            registry.async_remove(entity_id)
-    if entity_id := registry.async_get_entity_id(
-        "sensor", DOMAIN, f"{entry.entry_id}_missed_feed_count"
-    ):
-        registry.async_remove(entity_id)
 
 
 async def _reload(hass: HomeAssistant, entry: ConfigEntry) -> None:

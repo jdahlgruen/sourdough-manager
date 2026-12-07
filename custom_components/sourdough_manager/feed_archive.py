@@ -73,23 +73,18 @@ class FeedArchiveMixin:
 
     async def async_load_archive(self) -> None:
         """Import this starter's history once and prefill flour/ratio."""
-        data = self.data
-        if not data.get("archive_imported"):
+        if not self.data.get("archive_imported"):
+            history = list(self.data.get("feed_history", []))
             records = await self.archive.async_update(
                 lambda records: import_history(
-                    records,
-                    self.entry.entry_id,
-                    self.entry.title,
-                    list(data.get("feed_history", [])),
+                    records, self.entry.entry_id, self.entry.title, history
                 )
             )
-            data = {**data, "archive_imported": True}
         else:
             records = await self.archive.async_load()
-        data = self._prefilled(data, records)
+        data = self._prefilled({**self.data, "archive_imported": True}, records)
         if data != self.data:
-            await self.store.save(data)
-            self.async_set_updated_data(data)
+            await self._commit(data)
 
     async def async_archive_feed(self, feed: dict[str, Any]) -> None:
         """Add one freshly recorded feed to the archive."""
@@ -119,8 +114,7 @@ class FeedArchiveMixin:
         if field not in NEXT_KEYS:
             raise ValueError(f"Unknown feed field: {field}")
         data = {**self.data, NEXT_KEYS[field]: _clean(value)}
-        await self.store.save(data)
-        self.async_set_updated_data(data)
+        await self._commit(data)
 
     async def update_feed(
         self,
@@ -161,15 +155,20 @@ class FeedArchiveMixin:
                     fed_at = fed_at.replace(tzinfo=dt_util.get_default_time_zone())
                 changes["fed_at"] = dt_util.as_utc(fed_at).isoformat()
 
-        data = self.data
-        feed = None
-        if in_history:
-            history = [
+        def changed(history: list[dict]) -> list[dict]:
+            return [
                 {**item, **changes} if item.get("id") == feed_id else item
-                for item in data.get("feed_history", [])
+                for item in history
             ]
-            data = {**data, "feed_history": history}
-            feed = next(item for item in history if item.get("id") == feed_id)
+
+        feed = next(
+            (
+                item
+                for item in changed(self.data.get("feed_history", []))
+                if item.get("id") == feed_id
+            ),
+            None,
+        )
 
         def apply(records: list[dict]) -> list[dict]:
             if feed is not None and not any(r.get("id") == feed_id for r in records):
@@ -182,7 +181,11 @@ class FeedArchiveMixin:
                 return records
 
         records = await self.archive.async_update(apply)
+        # Read state after the archive write: other changes may have landed meanwhile.
+        data = {
+            **self.data,
+            "feed_history": changed(self.data.get("feed_history", [])),
+        }
         data = self._prefilled(data, records)
         if data != self.data:
-            await self.store.save(data)
-            self.async_set_updated_data(data)
+            await self._commit(data)

@@ -6,6 +6,7 @@ from typing import Any
 from uuid import NAMESPACE_URL, uuid5
 
 LOCATION_FRIDGE = "refrigerator"
+SCHEMA_VERSION = 8
 
 
 def parse_datetime(value: str | datetime | None) -> datetime | None:
@@ -286,7 +287,7 @@ def migrate_storage(old: dict[str, Any], default_location: str) -> dict[str, Any
     if parse_datetime(edit_at) is None:
         edit_at = selected.get("fed_at") if selected else None
     return {
-        "schema_version": 8,
+        "schema_version": SCHEMA_VERSION,
         "last_fed": last_fed,
         "location": location,
         "location_changed_at": old.get("location_changed_at"),
@@ -310,8 +311,6 @@ def migrate_storage(old: dict[str, Any], default_location: str) -> dict[str, Any
         "feed_history": history,
         "selected_feed_id": selected_id,
         "feed_edit_at": edit_at,
-        "last_event_type": old.get("last_event_type"),
-        "last_event_at": old.get("last_event_at"),
         "next_flour": old.get("next_flour"),
         "next_ratio": old.get("next_ratio"),
         "next_note": old.get("next_note"),

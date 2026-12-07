@@ -197,8 +197,6 @@ def test_migrates_existing_active_cycle_and_location():
         ],
         "selected_feed_id": None,
         "feed_edit_at": None,
-        "last_event_type": None,
-        "last_event_at": None,
         "next_flour": None,
         "next_ratio": None,
         "next_note": None,

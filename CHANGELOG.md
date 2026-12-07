@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased (Fork)
+
+- `record_feed` with a `fed_at` without time zone (e.g. from the action form) now means local time, like `update_feed` and `set_next_feed_due`; it was read as UTC.
+- Two simultaneous "Fed now" presses record one feed; a reminder or feed saved while another change is writing is no longer overwritten.
+- Reloading a starter (options change, restart) no longer fires due-soon/overdue events again for a state already reached.
+- Unknown starter IDs in actions raise a validation error instead of an internal error.
+- The feed archive sensor's `feeds` attribute holds the newest 200 feeds; the state still counts all, and the archive itself is unchanged.
+
 ## 1.14.0-jd.1 (Fork)
 
 Fork of 1.14.0 by jdahlgruen. Domain, entities and stored data are unchanged.
