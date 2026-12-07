@@ -240,3 +240,27 @@ def test_de_has_same_keys_and_placeholders_as_en():
     assert set(de_flat) == set(en_flat)
     for key, value in en_flat.items():
         assert _placeholders(de_flat[key]) == _placeholders(value), key
+
+
+@pytest.mark.parametrize("fr_returns_english", [False, True])
+def test_async_load_texts_unknown_language_falls_back_to_english(monkeypatch, fr_returns_english):
+    translation = pytest.importorskip("homeassistant.helpers.translation")
+    prefix = "component.sourdough_manager.common."
+
+    async def fake_get_translations(hass, language, category, integrations=None):
+        if language == "fr" and not fr_returns_english:
+            return {}
+        return {f"{prefix}{key}": value for key, value in EN.items()}
+
+    monkeypatch.setattr(translation, "async_get_translations", fake_get_translations)
+
+    class Config:
+        language = "fr"
+
+    class Hass:
+        config = Config()
+
+    loaded = asyncio.run(texts.async_load_texts(Hass()))
+    assert loaded.get("due_soon_title", starter="Rye") == "Rye feeding due soon"
+    assert loaded.duration(26.5) == "1 day 2 hours 30 minutes"
+    assert loaded.strings == EN
