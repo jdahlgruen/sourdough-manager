@@ -575,3 +575,56 @@ def test_edit_entities_need_a_selected_feed():
     coord.data["feed_history"] = [history_feed("a", iso(60))]
     coord.data["selected_feed_id"] = "a"
     assert part.available and flour.available
+
+
+def test_correction_changes_fields_without_new_entry_or_reset():
+    until = iso(-30)
+    coord = make_coordinator(
+        {
+            "feed_history": [
+                history_feed("a", iso(60), flour="Roggen", ratio="1:1:1", note=None)
+            ],
+            "selected_feed_id": "a",
+            "snoozed_until": until,
+        },
+        archive=FakeArchive([archived("a", iso(60), flour="Roggen", ratio="1:1:1")]),
+    )
+    coord.data["feed_edit_at"] = coord.data["feed_history"][0]["fed_at"]
+    coord.data.update(edit_flour="Roggen 1150", edit_ratio="1:2:1,4", edit_note="steif")
+    run(coord.apply_feed_correction())
+    feed = coord.data["feed_history"][0]
+    assert len(coord.data["feed_history"]) == 1
+    assert (feed["flour"], feed["ratio"], feed["note"]) == (
+        "Roggen 1150",
+        "1:2:1,4",
+        "steif",
+    )
+    assert coord.archive_fake.records[0]["ratio"] == "1:2:1,4"
+    assert coord.data["snoozed_until"] == until
+
+
+def test_correction_with_new_time_uses_time_path():
+    parse = coordinator_module.parse_datetime
+    new_time = iso(30)
+    coord = make_coordinator(
+        {
+            "feed_history": [history_feed("a", iso(60), flour="Roggen")],
+            "selected_feed_id": "a",
+            "feed_edit_at": new_time,
+            "snoozed_until": iso(-30),
+            "edit_flour": "Roggen",
+        },
+        archive=FakeArchive([archived("a", iso(60), flour="Roggen")]),
+    )
+    run(coord.apply_feed_correction())
+    assert len(coord.data["feed_history"]) == 1
+    assert parse(coord.data["feed_history"][0]["fed_at"]) == parse(new_time)
+    assert parse(coord.archive_fake.records[0]["fed_at"]) == parse(new_time)
+    assert coord.data["snoozed_until"] is None
+    assert coord.data["feed_history"][0]["flour"] == "Roggen"
+
+
+def test_correction_without_selection_raises():
+    coord = make_coordinator()
+    with pytest.raises(HomeAssistantError):
+        run(coord.apply_feed_correction())

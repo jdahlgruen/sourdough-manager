@@ -97,7 +97,7 @@ class FeedAndRefrigerateButton(StarterEntity, ButtonEntity):
 
 
 class ApplyFeedCorrectionButton(StarterEntity, ButtonEntity):
-    """Apply staged date and time changes to the selected feed."""
+    """Apply the staged time, flour, ratio and note to the selected feed."""
 
     _attr_translation_key = "apply_feed_correction"
 
@@ -109,7 +109,7 @@ class ApplyFeedCorrectionButton(StarterEntity, ButtonEntity):
         return super().available and self.coordinator.selected_feed() is not None
 
     async def async_press(self):
-        await self.coordinator.apply_selected_feed_edit()
+        await self.coordinator.apply_feed_correction()
 
 
 class DeleteSelectedFeedButton(StarterEntity, ButtonEntity):

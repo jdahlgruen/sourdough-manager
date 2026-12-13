@@ -25,6 +25,7 @@ from .archive import (
     update_record,
 )
 from .const import DOMAIN
+from .models import parse_datetime
 
 FeedField = Literal["flour", "ratio", "note"]
 NEXT_KEYS: dict[str, str] = {field: f"next_{field}" for field in FEED_FIELDS}
@@ -141,6 +142,26 @@ class FeedArchiveMixin:
         if field not in EDIT_KEYS:
             raise ValueError(f"Unknown feed field: {field}")
         await self._commit({**self.data, EDIT_KEYS[field]: _clean(value)})
+
+    async def apply_feed_correction(self) -> None:
+        """Write the staged time and fields into the selected feed.
+
+        Only a changed time goes through the time correction, which also resets
+        reminders, snooze and delays; a field-only fix leaves them alone.
+        """
+        selected = self.selected_feed()
+        if selected is None:
+            raise HomeAssistantError(
+                translation_domain=DOMAIN, translation_key="select_feed_and_time"
+            )
+        if parse_datetime(self.data.get("feed_edit_at")) != parse_datetime(
+            selected.get("fed_at")
+        ):
+            await self.apply_selected_feed_edit()
+        await self.update_feed(
+            selected["id"],
+            **{field: self.data.get(key) or "" for field, key in EDIT_KEYS.items()},
+        )
 
     async def update_feed(
         self,
