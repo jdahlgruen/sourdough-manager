@@ -146,3 +146,31 @@ def test_inputs_not_mutated():
     sorted_newest_first(base)
     assert base == snapshot
     assert add_record(base, rec("c")) is not base
+
+
+def test_parse_ratio():
+    assert archive.parse_ratio("1:1:0,7") == (1.0, 1.0, 0.7)
+    assert archive.parse_ratio(" 1 : 2 : 1.4 ") == (1.0, 2.0, 1.4)
+    for bad in (None, "", "1:1", "1:1:1 + Roggen", "a:b:c"):
+        assert archive.parse_ratio(bad) is None
+
+
+def test_format_ratio():
+    assert archive.format_ratio((1.0, 2.0, 1.4)) == "1:2:1,4"
+    assert archive.format_ratio((1.0, 1.0, 0.7)) == "1:1:0,7"
+    assert archive.format_ratio((10.0, 0.25, 1.0)) == "10:0,2:1"
+
+
+def test_with_ratio_part():
+    assert archive.with_ratio_part("1:1:0,7", 1, 2) == "1:2:0,7"
+    assert archive.with_ratio_part(None, 2, 0.7) == "1:1:0,7"
+    assert archive.with_ratio_part("1:1:1 + Roggen", 0, 2) == "2:1:1"
+
+
+def test_feed_label_suffix():
+    assert (
+        archive.feed_label_suffix({"flour": "Roggen 1150", "ratio": "1:1:1"})
+        == " · Roggen 1150 · 1:1:1"
+    )
+    assert archive.feed_label_suffix({"flour": None, "ratio": "1:2:2"}) == " · 1:2:2"
+    assert archive.feed_label_suffix({}) == ""

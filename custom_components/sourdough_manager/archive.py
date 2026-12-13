@@ -63,6 +63,41 @@ def prefill_next(next_values: dict, latest: dict | None) -> dict:
     return result
 
 
+Ratio = tuple[float, float, float]
+
+
+def parse_ratio(value: str | None) -> Ratio | None:
+    """Read "starter:flour:water" (comma or dot decimals); anything else is None."""
+    if not isinstance(value, str):
+        return None
+    parts = value.split(":")
+    if len(parts) != 3:
+        return None
+    try:
+        a, b, c = (float(part.strip().replace(",", ".")) for part in parts)
+    except ValueError:
+        return None
+    return a, b, c
+
+
+def format_ratio(parts: Ratio) -> str:
+    """Write a ratio with one decimal, decimal comma and no trailing zeros."""
+    return ":".join(f"{round(part, 1):g}".replace(".", ",") for part in parts)
+
+
+def with_ratio_part(value: str | None, index: int, part: float) -> str:
+    """Replace one part of a ratio; an unreadable ratio starts from 1:1:1."""
+    parts = list(parse_ratio(value) or (1.0, 1.0, 1.0))
+    parts[index] = part
+    return format_ratio((parts[0], parts[1], parts[2]))
+
+
+def feed_label_suffix(feed: dict) -> str:
+    """" · flour · ratio" for the feed selector; missing parts are left out."""
+    shown = [feed.get(field) for field in PREFILLED_FIELDS]
+    return "".join(f" · {value}" for value in shown if not _blank(value))
+
+
 def archive_record(entry_id: str, starter: str, feed: dict) -> dict:
     """Build an archive record from a starter feed-history record."""
     return {
