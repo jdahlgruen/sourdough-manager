@@ -9,6 +9,7 @@ PLATFORMS = [
     Platform.CALENDAR,
     Platform.DATE,
     Platform.EVENT,
+    Platform.NUMBER,
     Platform.SELECT,
     Platform.SWITCH,
     Platform.TEXT,

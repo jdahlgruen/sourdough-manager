@@ -476,3 +476,17 @@ def test_overdue_push_repeats_only_after_the_interval():
     coord.data["last_overdue_reminder_at"] = (now - timedelta(minutes=61)).isoformat()
     assert run(coord._async_send_overdue_reminder()) is True
     assert sent == [["notify.phone"]]
+
+
+# --- guided input ----------------------------------------------------------
+
+
+def test_next_ratio_numbers_read_and_write():
+    number = importlib.import_module("custom_components.sourdough_manager.number")
+    coord = make_coordinator({"next_ratio": "1:1:0,7"})
+    flour = number.RatioPartNumber(coord, "next", 1)
+    assert flour.native_value == 1.0
+    run(flour.async_set_native_value(2.0))
+    assert coord.data["next_ratio"] == "1:2:0,7"
+    coord.data["next_ratio"] = "1:1:1 + Roggen"
+    assert flour.native_value is None

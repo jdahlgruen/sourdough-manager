@@ -400,6 +400,17 @@
       "next_note": {
         "name": "Note"
       }
+    },
+    "number": {
+      "next_ratio_starter": {
+        "name": "Starter share"
+      },
+      "next_ratio_flour": {
+        "name": "Flour share"
+      },
+      "next_ratio_water": {
+        "name": "Water share"
+      }
     }
   },
   "issues": {

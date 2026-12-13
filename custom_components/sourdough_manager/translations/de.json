@@ -400,6 +400,17 @@
       "next_note": {
         "name": "Notiz"
       }
+    },
+    "number": {
+      "next_ratio_starter": {
+        "name": "Anteil Anstellgut"
+      },
+      "next_ratio_flour": {
+        "name": "Anteil Mehl"
+      },
+      "next_ratio_water": {
+        "name": "Anteil Wasser"
+      }
     }
   },
   "issues": {
