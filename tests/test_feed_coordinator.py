@@ -655,3 +655,36 @@ def test_feed_selector_uses_archive_for_pre_fork_entries():
     )
     coord.texts = SimpleNamespace(feed_option_label=lambda local, loc: "Mo")
     assert select.FeedToEditSelect(coord).options == ["Mo · Weizen · 1:2:2"]
+
+
+def test_update_feed_service_refreshes_staged_fields_of_selected_feed():
+    coord = make_coordinator(
+        {
+            "feed_history": [history_feed("a", iso(60), flour="Roggen", note="alt")],
+            "selected_feed_id": "a",
+        },
+        archive=FakeArchive([archived("a", iso(60), flour="Roggen", note="alt")]),
+    )
+    run(coord.select_feed("a"))
+    run(coord.update_feed("a", note="neu"))
+    assert coord.data["edit_note"] == "neu"
+    run(coord.apply_feed_correction())
+    assert coord.data["feed_history"][0]["note"] == "neu"
+
+
+def test_same_minute_correction_keeps_snooze():
+    fed_at = "2026-12-09T16:00:42+00:00"
+    until = iso(-30)
+    coord = make_coordinator(
+        {
+            "feed_history": [history_feed("a", fed_at, flour="Roggen")],
+            "selected_feed_id": "a",
+            "feed_edit_at": "2026-12-09T16:00:00+00:00",
+            "edit_flour": "Roggen",
+            "snoozed_until": until,
+        },
+        archive=FakeArchive([archived("a", fed_at, flour="Roggen")]),
+    )
+    run(coord.apply_feed_correction())
+    assert coord.data["snoozed_until"] == until
+    assert coord.data["feed_history"][0]["fed_at"] == fed_at

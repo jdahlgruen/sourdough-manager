@@ -38,6 +38,12 @@ def _clean(value: str) -> str | None:
     return value.strip() or None
 
 
+def _minute(value: str | None) -> datetime | None:
+    """Feed time to the minute: the date and time entities drop seconds."""
+    parsed = parse_datetime(value)
+    return parsed.replace(second=0, microsecond=0) if parsed else None
+
+
 class FeedArchiveMixin:
     """Archive and next-feed-field behaviour for SourdoughCoordinator."""
 
@@ -154,9 +160,7 @@ class FeedArchiveMixin:
             raise HomeAssistantError(
                 translation_domain=DOMAIN, translation_key="select_feed_and_time"
             )
-        if parse_datetime(self.data.get("feed_edit_at")) != parse_datetime(
-            selected.get("fed_at")
-        ):
+        if _minute(self.data.get("feed_edit_at")) != _minute(selected.get("fed_at")):
             await self.apply_selected_feed_edit()
         await self.update_feed(
             selected["id"],
@@ -234,5 +238,8 @@ class FeedArchiveMixin:
             "feed_history": changed(self.data.get("feed_history", [])),
         }
         data = self._prefilled(data, records)
+        if feed_id == data.get("selected_feed_id"):
+            # Keep the staged correction in step, or the next apply would undo this change.
+            data |= self.edit_fields_for(feed_id, data["feed_history"])
         if data != self.data:
             await self._commit(data)
