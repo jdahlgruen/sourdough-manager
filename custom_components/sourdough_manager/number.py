@@ -16,7 +16,11 @@ async def async_setup_entry(hass, entry, async_add_entities):
     """Set up the ratio part numbers."""
     coordinator = entry.runtime_data
     async_add_entities(
-        [RatioPartNumber(coordinator, "next", index) for index in range(3)]
+        [
+            RatioPartNumber(coordinator, target, index)
+            for target in ("next", "edit")
+            for index in range(3)
+        ]
     )
 
 
@@ -38,6 +42,12 @@ class RatioPartNumber(StarterEntity, NumberEntity):
     @property
     def _ratio(self) -> str | None:
         return self.coordinator.data.get(f"{self._target}_ratio")
+
+    @property
+    def available(self) -> bool:
+        if self._target == "edit" and self.coordinator.selected_feed() is None:
+            return False
+        return super().available
 
     @property
     def native_value(self) -> float | None:

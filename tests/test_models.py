@@ -200,6 +200,9 @@ def test_migrates_existing_active_cycle_and_location():
         "next_flour": None,
         "next_ratio": None,
         "next_note": None,
+        "edit_flour": None,
+        "edit_ratio": None,
+        "edit_note": None,
         "archive_imported": False,
     }
 

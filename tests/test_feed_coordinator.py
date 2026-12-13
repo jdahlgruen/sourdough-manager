@@ -490,3 +490,88 @@ def test_next_ratio_numbers_read_and_write():
     assert coord.data["next_ratio"] == "1:2:0,7"
     coord.data["next_ratio"] = "1:1:1 + Roggen"
     assert flour.native_value is None
+
+
+def test_select_feed_stages_fields_from_history():
+    coord = make_coordinator(
+        {
+            "feed_history": [
+                history_feed("a", iso(60), flour="Roggen", ratio="1:1:1", note="x")
+            ]
+        }
+    )
+    run(coord.select_feed("a"))
+    assert (
+        coord.data["edit_flour"],
+        coord.data["edit_ratio"],
+        coord.data["edit_note"],
+    ) == ("Roggen", "1:1:1", "x")
+
+
+def test_select_feed_falls_back_to_archive_for_pre_fork_entries():
+    coord = make_coordinator(
+        {"feed_history": [history_feed("a", iso(60))]},
+        archive=FakeArchive([archived("a", iso(60), flour="Weizen", ratio="1:2:2")]),
+    )
+    run(coord.select_feed("a"))
+    assert coord.data["edit_flour"] == "Weizen"
+    assert coord.data["edit_ratio"] == "1:2:2"
+
+
+def test_delete_stages_fields_of_new_selection():
+    coord = make_coordinator(
+        {
+            "feed_history": [
+                history_feed("a", iso(120), flour="Alt"),
+                history_feed("b", iso(60), flour="Neu"),
+            ],
+            "selected_feed_id": "b",
+        }
+    )
+    run(coord.delete_selected_feed())
+    assert coord.data["selected_feed_id"] == "a"
+    assert coord.data["edit_flour"] == "Alt"
+
+
+def test_record_feed_stages_new_feed_fields():
+    coord = make_coordinator({"next_flour": "Roggen", "next_ratio": "1:1:1"})
+    run(coord.record_feed())
+    assert coord.data["edit_flour"] == "Roggen"
+    assert coord.data["edit_ratio"] == "1:1:1"
+
+
+def test_load_stages_fields_of_selected_feed():
+    coord = make_coordinator(
+        {
+            "feed_history": [history_feed("a", iso(60), flour="Roggen")],
+            "selected_feed_id": "a",
+        }
+    )
+    run(coord.async_load_archive())
+    assert coord.data["edit_flour"] == "Roggen"
+
+
+def test_edit_text_sets_only_edit_state():
+    coord = make_coordinator(
+        {
+            "feed_history": [history_feed("a", iso(60), flour="Roggen")],
+            "selected_feed_id": "a",
+        }
+    )
+    run(coord.set_edit_field("flour", "Dinkel"))
+    assert coord.data["edit_flour"] == "Dinkel"
+    assert coord.data["feed_history"][0]["flour"] == "Roggen"
+
+
+def test_edit_entities_need_a_selected_feed():
+    number = importlib.import_module("custom_components.sourdough_manager.number")
+    text = importlib.import_module("custom_components.sourdough_manager.text")
+    coord = make_coordinator({"edit_ratio": "1:2:2"})
+    part = number.RatioPartNumber(coord, "edit", 2)
+    flour = text.EditFeedFieldText(coord, "flour", 100)
+    coord.last_update_success = True
+    assert part.native_value == 2.0
+    assert not part.available and not flour.available
+    coord.data["feed_history"] = [history_feed("a", iso(60))]
+    coord.data["selected_feed_id"] = "a"
+    assert part.available and flour.available

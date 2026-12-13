@@ -28,6 +28,7 @@ from .const import DOMAIN
 
 FeedField = Literal["flour", "ratio", "note"]
 NEXT_KEYS: dict[str, str] = {field: f"next_{field}" for field in FEED_FIELDS}
+EDIT_KEYS: dict[str, str] = {field: f"edit_{field}" for field in FEED_FIELDS}
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -66,6 +67,22 @@ class FeedArchiveMixin:
             "next_note": None,
         }
 
+    def edit_fields_for(
+        self, feed_id: str | None, history: list[dict]
+    ) -> dict[str, str | None]:
+        """Correction fields of one feed; entries from before the fork use the archive."""
+        feed = next((item for item in history if item.get("id") == feed_id), None)
+        archived = next(
+            (record for record in self.archive.records if record.get("id") == feed_id),
+            {},
+        )
+        if feed is None:
+            return dict.fromkeys(EDIT_KEYS.values())
+        return {
+            key: feed.get(field) if field in feed else archived.get(field)
+            for field, key in EDIT_KEYS.items()
+        }
+
     def _prefilled(self, data: dict[str, Any], records: list[dict]) -> dict[str, Any]:
         current = {field: data.get(NEXT_KEYS[field]) for field in ("flour", "ratio")}
         filled = prefill_next(current, latest_for(records, self.entry.entry_id))
@@ -83,6 +100,9 @@ class FeedArchiveMixin:
         else:
             records = await self.archive.async_load()
         data = self._prefilled({**self.data, "archive_imported": True}, records)
+        data |= self.edit_fields_for(
+            data.get("selected_feed_id"), data.get("feed_history", [])
+        )
         if data != self.data:
             await self._commit(data)
 
@@ -115,6 +135,12 @@ class FeedArchiveMixin:
             raise ValueError(f"Unknown feed field: {field}")
         data = {**self.data, NEXT_KEYS[field]: _clean(value)}
         await self._commit(data)
+
+    async def set_edit_field(self, field: FeedField, value: str) -> None:
+        """Stage flour, ratio or note for the selected feed's correction."""
+        if field not in EDIT_KEYS:
+            raise ValueError(f"Unknown feed field: {field}")
+        await self._commit({**self.data, EDIT_KEYS[field]: _clean(value)})
 
     async def update_feed(
         self,

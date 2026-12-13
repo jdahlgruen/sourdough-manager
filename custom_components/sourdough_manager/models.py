@@ -314,5 +314,8 @@ def migrate_storage(old: dict[str, Any], default_location: str) -> dict[str, Any
         "next_flour": old.get("next_flour"),
         "next_ratio": old.get("next_ratio"),
         "next_note": old.get("next_note"),
+        "edit_flour": old.get("edit_flour"),
+        "edit_ratio": old.get("edit_ratio"),
+        "edit_note": old.get("edit_note"),
         "archive_imported": bool(old.get("archive_imported", False)),
     }

@@ -399,6 +399,12 @@
       },
       "next_note": {
         "name": "Note"
+      },
+      "edit_flour": {
+        "name": "Flour (correction)"
+      },
+      "edit_note": {
+        "name": "Note (correction)"
       }
     },
     "number": {
@@ -410,6 +416,15 @@
       },
       "next_ratio_water": {
         "name": "Water share"
+      },
+      "edit_ratio_starter": {
+        "name": "Starter share (correction)"
+      },
+      "edit_ratio_flour": {
+        "name": "Flour share (correction)"
+      },
+      "edit_ratio_water": {
+        "name": "Water share (correction)"
       }
     }
   },

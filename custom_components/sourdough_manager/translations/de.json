@@ -399,6 +399,12 @@
       },
       "next_note": {
         "name": "Notiz"
+      },
+      "edit_flour": {
+        "name": "Mehlsorte (Korrektur)"
+      },
+      "edit_note": {
+        "name": "Notiz (Korrektur)"
       }
     },
     "number": {
@@ -410,6 +416,15 @@
       },
       "next_ratio_water": {
         "name": "Anteil Wasser"
+      },
+      "edit_ratio_starter": {
+        "name": "Anteil Anstellgut (Korrektur)"
+      },
+      "edit_ratio_flour": {
+        "name": "Anteil Mehl (Korrektur)"
+      },
+      "edit_ratio_water": {
+        "name": "Anteil Wasser (Korrektur)"
       }
     }
   },

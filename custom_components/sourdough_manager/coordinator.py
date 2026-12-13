@@ -975,6 +975,7 @@ class SourdoughCoordinator(FeedArchiveMixin, DataUpdateCoordinator[dict[str, Any
             "silent_until_next_feed": False,
             "disruptive_reminder_count": 0,
             **self.next_after_feed(fields),
+            **self.edit_fields_for(history[-1]["id"], history),
         }
         self._was_due = False
         self._was_due_soon = False
@@ -1023,6 +1024,7 @@ class SourdoughCoordinator(FeedArchiveMixin, DataUpdateCoordinator[dict[str, Any
             **self.data,
             "selected_feed_id": selected_id,
             "feed_edit_at": selected.get("fed_at"),
+            **self.edit_fields_for(selected_id, self.data.get("feed_history", [])),
         }
         await self._commit(data)
 
@@ -1090,6 +1092,7 @@ class SourdoughCoordinator(FeedArchiveMixin, DataUpdateCoordinator[dict[str, Any
         data = {
             **self.data,
             "feed_history": history,
+            **self.edit_fields_for(latest.get("id") if latest else None, history),
             "selected_feed_id": latest.get("id") if latest else None,
             "feed_edit_at": latest.get("fed_at") if latest else None,
             "last_fed": latest.get("fed_at") if latest else None,
