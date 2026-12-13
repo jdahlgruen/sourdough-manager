@@ -2,6 +2,7 @@
 from homeassistant.components.select import SelectEntity
 from homeassistant.util import dt as dt_util
 
+from .archive import feed_label_suffix
 from .const import DELAY_OPTIONS, LOCATION_BENCH, LOCATIONS, SNOOZE_OPTIONS
 from .entity import StarterEntity
 from .models import parse_datetime
@@ -100,11 +101,18 @@ class FeedToEditSelect(StarterEntity, SelectEntity):
             local = dt_util.as_local(fed_at)
             label = self.coordinator.texts.feed_option_label(
                 local, item.get("location")
-            )
+            ) + self._suffix(item)
             if label in options:
                 label = f"{label} · {str(item['id'])[:6]}"
             options[label] = item["id"]
         return options
+
+    def _suffix(self, item: dict) -> str:
+        """Flour and ratio of a feed; feeds from before the fork use the archive."""
+        fields = self.coordinator.edit_fields_for(item["id"], [item])
+        return feed_label_suffix(
+            {"flour": fields["edit_flour"], "ratio": fields["edit_ratio"]}
+        )
 
     @property
     def options(self) -> list[str]:

@@ -628,3 +628,30 @@ def test_correction_without_selection_raises():
     coord = make_coordinator()
     with pytest.raises(HomeAssistantError):
         run(coord.apply_feed_correction())
+
+
+def test_feed_selector_shows_flour_and_ratio_and_stays_unique():
+    select = importlib.import_module("custom_components.sourdough_manager.select")
+    same_minute = "2026-12-09T16:00:00+00:00"
+    coord = make_coordinator(
+        {
+            "feed_history": [
+                history_feed("aaaaaa1", same_minute, flour="Roggen", ratio="1:1:1"),
+                history_feed("bbbbbb2", same_minute, flour="Roggen", ratio="1:1:1"),
+            ]
+        }
+    )
+    coord.texts = SimpleNamespace(feed_option_label=lambda local, loc: "09.12. 17:00")
+    options = select.FeedToEditSelect(coord).options
+    assert len(set(options)) == 2
+    assert all(o.startswith("09.12. 17:00 · Roggen · 1:1:1") for o in options)
+
+
+def test_feed_selector_uses_archive_for_pre_fork_entries():
+    select = importlib.import_module("custom_components.sourdough_manager.select")
+    coord = make_coordinator(
+        {"feed_history": [history_feed("a", iso(60))]},
+        archive=FakeArchive([archived("a", iso(60), flour="Weizen", ratio="1:2:2")]),
+    )
+    coord.texts = SimpleNamespace(feed_option_label=lambda local, loc: "Mo")
+    assert select.FeedToEditSelect(coord).options == ["Mo · Weizen · 1:2:2"]
