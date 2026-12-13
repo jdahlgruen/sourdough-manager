@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.14.0-jd.3 (Fork)
+
+- The ratio (starter : flour : water) is entered with three numbers ("Starter share", "Flour share", "Water share"); it is still stored as text like `1:2:1,4`. A ratio that is not three numbers shows as unknown and stays unchanged until a number is set.
+- Correct a feed in place: choose it in "Feed to edit" (the list now shows flour and ratio), then change date, time, flour, the three ratio shares and note in the "(correction)" entities, and press "Apply feed correction". The same entry changes in history and archive; no new entry is added. The schedule is recalculated, and snooze, delay and reminders reset, only when the time changed (to the minute).
+- The correction fields always show the selected entry, also after a delete, a new feed, a restart or an `update_feed` call; feeds from before the fork take their values from the archive.
+
 ## 1.14.0-jd.2 (Fork)
 
 - `record_feed` with a `fed_at` without time zone (e.g. from the action form) now means local time, like `update_feed` and `set_next_feed_due`; it was read as UTC.
